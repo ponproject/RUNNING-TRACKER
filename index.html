@@ -61,7 +61,12 @@
         </div>
         <h1 class="font-black text-lg text-white tracking-tight">PONPROJ <span class="text-brand-orange">RUNNING</span></h1>
       </div>
-      <span class="text-[10px] font-bold bg-slate-800 text-brand-lime px-2.5 py-1 rounded-full border border-slate-700">HM PLAN</span>
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('log')" class="bg-brand-orange/20 hover:bg-brand-orange/30 text-brand-orange border border-brand-orange/40 text-[10px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5">
+          <i class="fa-solid fa-plus"></i> Catat Lari
+        </button>
+        <span class="text-[10px] font-bold bg-slate-800 text-brand-lime px-2.5 py-1 rounded-full border border-slate-700">HM PLAN</span>
+      </div>
     </div>
   </header>
 
@@ -70,11 +75,31 @@
     
     <!-- TAB 1: DASHBOARD -->
     <section id="tab-dashboard" class="tab-content space-y-5">
-      <div class="px-1">
-        <p class="text-xs text-slate-400 font-medium" id="greeting-text">Halo,</p>
-        <h2 class="text-xl font-black text-white" id="runner-display-name">Runner</h2>
+      <div class="px-1 flex justify-between items-end">
+        <div>
+          <p class="text-xs text-slate-400 font-medium" id="greeting-text">Halo,</p>
+          <h2 class="text-xl font-black text-white" id="runner-display-name">Runner</h2>
+        </div>
+        <div id="dash-weekly-badge" class="text-[10px] font-bold bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg text-brand-lime">
+          Progress W1: 0%
+        </div>
       </div>
 
+      <!-- FOKUS MINGGU INI (GPT NOTES) -->
+      <div class="glass-card bg-slate-800 p-3.5 rounded-2xl border border-slate-700/80 shadow-md flex items-start gap-3">
+        <div class="w-8 h-8 rounded-xl bg-brand-lime/10 text-brand-lime flex items-center justify-center flex-shrink-0 mt-0.5 border border-brand-lime/20">
+          <i class="fa-solid fa-bullseye text-xs"></i>
+        </div>
+        <div class="flex-1">
+          <div class="flex justify-between items-center mb-1">
+            <h3 class="text-[11px] font-bold text-brand-lime uppercase tracking-wider">Fokus Minggu Ini</h3>
+            <span class="text-[9px] text-slate-400" id="dash-coach-week">Minggu -</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed" id="dash-coach-notes">Belum ada catatan fokus dari pelatih. Impor rencana program melalui tab Profil.</p>
+        </div>
+      </div>
+
+      <!-- LATIHAN HARI INI -->
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg relative overflow-hidden">
         <div class="absolute -right-4 -bottom-4 opacity-10 text-brand-orange text-6xl pointer-events-none"><i class="fa-solid fa-bolt"></i></div>
         <div class="relative z-10 flex justify-between items-start mb-3">
@@ -88,6 +113,7 @@
         </div>
       </div>
 
+      <!-- QUICK STATS GRID -->
       <div class="grid grid-cols-2 gap-3">
         <div class="glass-card bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
           <div class="flex justify-between items-center text-slate-400 mb-1">
@@ -136,9 +162,11 @@
       <div class="glass-card bg-slate-800 p-5 rounded-2xl border border-slate-700 space-y-4 shadow-lg">
         <div class="flex items-center gap-2 mb-2 border-b border-slate-700 pb-3">
           <div class="w-8 h-8 bg-slate-700 rounded-full flex items-center justify-center text-white"><i class="fa-solid fa-pen-to-square"></i></div>
-          <h2 class="text-lg font-bold text-white">Catat Manual</h2>
+          <h2 class="text-lg font-bold text-white" id="form-title">Catat Manual</h2>
         </div>
         
+        <input type="hidden" id="edit-mode-date" value="">
+
         <div>
           <label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase">Tanggal Lari</label>
           <input type="date" id="log-date" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:border-brand-orange focus:outline-none">
@@ -189,8 +217,11 @@
           <textarea id="log-notes" rows="2" placeholder="Catatan tambahan..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:border-brand-orange focus:outline-none"></textarea>
         </div>
 
-        <button onclick="saveRun()" class="w-full bg-brand-orange hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-brand-orange/20">
+        <button onclick="saveRun()" id="btn-save-run" class="w-full bg-brand-orange hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition shadow-lg shadow-brand-orange/20">
           SIMPAN DATA LARI
+        </button>
+        <button onclick="cancelEdit()" id="btn-cancel-edit" class="hidden w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-xs">
+          Batal Edit
         </button>
 
         <div id="report-section" class="hidden pt-4 border-t border-slate-700 space-y-3">
@@ -216,7 +247,7 @@
           <h2 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-list-check text-brand-lime"></i> Rencana Program</h2>
           <span class="text-[10px] text-slate-400 bg-slate-900 px-2 py-1 rounded">JSON ChatGPT</span>
         </div>
-        <p class="text-[11px] text-slate-400 mb-3 italic">Klik pada sesi yang berstatus <span class="text-brand-lime font-bold">Done</span> untuk melihat detail data laporan.</p>
+        <p class="text-[11px] text-slate-400 mb-3 italic">Klik pada sesi yang berstatus <span class="text-brand-lime font-bold">Done</span> untuk melihat detail data laporan atau merevisinya.</p>
         <div id="program-list" class="space-y-4">
           <p class="text-xs text-slate-400 text-center py-4">Belum ada program. Silakan setup di tab Profil.</p>
         </div>
@@ -294,7 +325,7 @@
   </nav>
 
   <script>
-    const DB_KEY = 'ponproj_hm_tracker_v6';
+    const DB_KEY = 'ponproj_hm_tracker_v7';
     let appData = JSON.parse(localStorage.getItem(DB_KEY)) || { plan: null, runs: [], runnerName: 'Runner', theme: 'obsidian' };
     appData.runs = appData.runs || [];
     appData.runnerName = appData.runnerName || 'Runner';
@@ -311,6 +342,7 @@ Struktur wajib:
     {
       "week": 1,
       "targetKm": 25,
+      "focus": "Fokus minggu ini misalnya membangun aerobic base dan konsistensi zone 2.",
       "sessions": [
         {"day": 1, "type": "easy", "title": "Easy Run", "km": 5, "pace": "7:00", "note": "Zone 2"}
       ]
@@ -369,6 +401,7 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
       document.getElementById(`nav-${tabId}`).classList.add('text-brand-orange');
       document.getElementById(`nav-${tabId}`).classList.remove('text-slate-500');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function getDateForSession(startDateStr, weekNum, dayNum) {
@@ -452,7 +485,12 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       
       document.getElementById('dash-week-label').innerText = `Minggu Ke-${currentWeekNum}`;
 
-      let currentWeekData = plan.weeks.find(w => w.week === currentWeekNum) || { targetKm: 0, sessions: [] };
+      let currentWeekData = plan.weeks.find(w => w.week === currentWeekNum) || { targetKm: 0, sessions: [], focus: "Fokus minggu ini belum diatur." };
+      
+      // Render Coach Focus & Notes
+      document.getElementById('dash-coach-week').innerText = `Minggu ${currentWeekNum}`;
+      document.getElementById('dash-coach-notes').innerText = currentWeekData.focus || "Ikuti instruksi latihan sesuai zona dan pace yang ditentukan.";
+
       const weekDates = [];
       for(let d=1; d<=7; d++){ weekDates.push(getDateForSession(plan.startDate, currentWeekNum, d)); }
 
@@ -474,6 +512,11 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       }
 
       document.getElementById('stat-weekly-dist').innerHTML = `${achievedKm.toFixed(1)} <span class="text-[10px] font-normal text-slate-400">KM</span>`;
+
+      // Weekly Progress Badge
+      const weeklyTarget = currentWeekData.targetKm || 1;
+      const weeklyPct = Math.min(100, Math.round((achievedKm / weeklyTarget) * 100));
+      document.getElementById('dash-weekly-badge').innerText = `Progress W${currentWeekNum}: ${weeklyPct}%`;
 
       let totalTargetKm = 0;
       plan.weeks.forEach(w => totalTargetKm += (w.targetKm || 0));
@@ -579,8 +622,11 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
               const notes = run.notes || '-';
 
               detailsHtml = `
-                <div id="detail-${week.week}-${s.day}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-1 bg-slate-950/40 p-2.5 rounded-lg font-mono">
-                  <div class="text-brand-lime font-bold text-[10px] mb-1"><i class="fa-solid fa-circle-info"></i> Laporan Detail (${run.date}):</div>
+                <div id="detail-${week.week}-${s.day}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-2 bg-slate-950/40 p-3 rounded-lg font-mono">
+                  <div class="flex justify-between items-center text-brand-lime font-bold text-[10px]">
+                    <span><i class="fa-solid fa-circle-info"></i> Laporan Detail (${run.date}):</span>
+                    <button onclick="editRunByDate('${run.date}')" class="bg-brand-orange hover:bg-orange-600 text-white px-2 py-0.5 rounded text-[9px] transition"><i class="fa-solid fa-pen-to-square"></i> Revisi Data</button>
+                  </div>
                   <div>• Distance: <span class="text-white">${xDist} km</span> (Xiaomi) - <span class="text-white">${sDist} km</span> (Strava)</div>
                   <div>• Pace: <span class="text-white">${xPace}</span> (Xiaomi) - <span class="text-white">${sPace}</span> (Strava)</div>
                   <div>• Duration: <span class="text-white">${xDur}</span> (Xiaomi) - <span class="text-white">${sDur}</span> (Strava)</div>
@@ -621,12 +667,13 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         container.innerHTML += `
           <div class="bg-slate-900/60 border border-slate-700 rounded-xl overflow-hidden shadow-sm mb-3">
             <div class="p-3 bg-slate-900 flex justify-between items-center border-b border-slate-700">
-              <h4 class="font-bold text-sm text-white">Minggu ${week.week}</h4>
+              <h4 class="font-bold text-sm text-white">Minggu ${week.week} <span class="text-[10px] text-slate-400 font-normal">(${week.targetKm} km)</span></h4>
               <div class="flex items-center gap-2">
-                <span class="text-[10px] font-bold text-slate-300">${achievedKm.toFixed(1)} / ${week.targetKm} km</span>
+                <span class="text-[10px] font-bold text-slate-300">${achievedKm.toFixed(1)} km</span>
                 ${badge}
               </div>
             </div>
+            ${week.focus ? `<div class="bg-brand-lime/10 px-3 py-2 border-b border-slate-700 text-[11px] text-brand-lime"><i class="fa-solid fa-circle-info mr-1"></i> <strong>Fokus:</strong> ${week.focus}</div>` : ''}
             <div class="p-2 px-3">${sessionsHtml}</div>
           </div>
         `;
@@ -638,6 +685,37 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       if (el) {
         el.classList.toggle('hidden');
       }
+    }
+
+    function editRunByDate(dateStr) {
+      const run = appData.runs.find(r => r.date === dateStr);
+      if (!run) return;
+
+      document.getElementById('edit-mode-date').value = run.date;
+      document.getElementById('form-title').innerText = `Revisi Lari (${run.date})`;
+      document.getElementById('log-date').value = run.date;
+      document.getElementById('log-x-dist').value = run.x_dist || '';
+      document.getElementById('log-x-pace').value = run.x_pace || '';
+      document.getElementById('log-x-dur').value = run.x_dur || '';
+      document.getElementById('log-x-avghr').value = run.x_avghr || '';
+      document.getElementById('log-x-maxhr').value = run.x_maxhr || '';
+      document.getElementById('log-s-dist').value = run.s_dist || '';
+      document.getElementById('log-s-pace').value = run.s_pace || '';
+      document.getElementById('log-s-dur').value = run.s_dur || '';
+      document.getElementById('log-rpe').value = run.rpe || '';
+      document.getElementById('log-notes').value = run.notes || '';
+
+      document.getElementById('btn-save-run').innerText = "SIMPAN PERUBAHAN";
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      switchTab('log');
+    }
+
+    function cancelEdit() {
+      document.getElementById('edit-mode-date').value = '';
+      document.getElementById('form-title').innerText = "Catat Manual";
+      document.getElementById('btn-save-run').innerText = "SIMPAN DATA LARI";
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      document.getElementById('report-section').classList.add('hidden');
     }
 
     function renderHistory() {
@@ -689,6 +767,7 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
     }
 
     function saveRun() {
+      const editDate = document.getElementById('edit-mode-date').value;
       const date = document.getElementById('log-date').value;
       const x_dist = document.getElementById('log-x-dist').value;
       const x_pace = document.getElementById('log-x-pace').value;
@@ -703,16 +782,20 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
 
       if (!rpe) { alert("RPE wajib diisi!"); return; }
 
+      if (editDate && editDate !== date) {
+        appData.runs = appData.runs.filter(r => r.date !== editDate);
+      }
       appData.runs = appData.runs.filter(r => r.date !== date);
       appData.runs.push({ date, x_dist, x_pace, x_dur, x_avghr, x_maxhr, s_dist, s_pace, s_dur, rpe, notes });
+      
+      cancelEdit();
       saveData();
-      alert("Latihan berhasil dicatat!");
-      generateReportPreview();
+      alert("Latihan berhasil disimpan!");
+      generateReportPreview(date);
     }
 
-    function generateReportPreview() {
-      const date = document.getElementById('log-date').value;
-      const run = appData.runs.find(r => r.date === date);
+    function generateReportPreview(dateStr) {
+      const run = appData.runs.find(r => r.date === dateStr);
       if (!run) return;
       const reportText = `Laporan Lari Tanggal: ${run.date}
 Distance: ${run.x_dist || '-'} km (Xiaomi) | ${run.s_dist || '-'} km (Strava)
