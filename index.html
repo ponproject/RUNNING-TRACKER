@@ -732,7 +732,6 @@ Notes: ${run.notes || '-'}`;
 
     function copyReportToGPT() {
       copyReport();
-      // Contoh jika ingin langsung membuka chat GPT di tab baru (opsional)
       window.open('https://chatgpt.com', '_blank');
     }
 
@@ -762,7 +761,6 @@ Notes: ${run.notes || '-'}`;
           }
         });
         saveData();
-        document.getElementById('json-history-input-history-input'] = '';
         document.getElementById('json-history-input').value = '';
         alert("Riwayat Lari berhasil diimpor!"); switchTab('program');
       } catch (e) { alert("Error Riwayat: " + e.message); }
