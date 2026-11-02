@@ -78,7 +78,7 @@
         <h2 class="text-xl font-black text-white" id="runner-display-name">Runner</h2>
       </div>
 
-      <!-- Latihan Hari Ini (Tanpa Race H- Lwt) -->
+      <!-- Latihan Hari Ini -->
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg relative overflow-hidden">
         <div class="absolute -right-4 -bottom-4 opacity-10 text-brand-orange text-6xl pointer-events-none"><i class="fa-solid fa-bolt"></i></div>
         <div class="relative z-10 flex justify-between items-start mb-3">
@@ -130,7 +130,7 @@
         </div>
       </div>
 
-      <!-- Weekly Mileage Chart Only -->
+      <!-- Weekly Mileage Chart -->
       <div class="glass-card bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-md">
         <h3 class="text-xs font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-chart-column text-brand-orange"></i> Weekly Mileage Progress</h3>
         <div class="h-44"><canvas id="weeklyChart"></canvas></div>
@@ -199,12 +199,14 @@
           SIMPAN DATA LARI
         </button>
 
+        <!-- Tombol Salin Cepat ke GPT setelah Simpan -->
+        <button onclick="copyCurrentLogReport()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-xs">
+          <i class="fa-regular fa-copy text-brand-lime"></i> SALIN LAPORAN KE GPT
+        </button>
+
         <div id="report-section" class="hidden pt-4 border-t border-slate-700">
-          <p class="text-[11px] text-brand-lime font-bold uppercase mb-2">Pratinjau Laporan (Untuk ChatGPT)</p>
+          <p class="text-[11px] text-brand-lime font-bold uppercase mb-2">Pratinjau Laporan</p>
           <pre id="report-preview" class="bg-slate-900 p-3 rounded-lg text-[10px] text-slate-300 whitespace-pre-wrap overflow-x-auto border border-slate-700"></pre>
-          <button onclick="copyReport()" class="w-full mt-3 bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition flex items-center justify-center gap-2 text-xs">
-            <i class="fa-regular fa-copy"></i> SALIN LAPORAN
-          </button>
         </div>
 
       </div>
@@ -227,6 +229,7 @@
           <h2 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-brand-orange"></i> Riwayat Lari Tersimpan</h2>
           <span class="text-[10px] text-slate-400" id="history-count">0 Sesi</span>
         </div>
+        <p class="text-[10px] text-slate-400 mb-2 italic">*Klik pada salah satu riwayat untuk melihat detail lengkap.</p>
         <div id="history-list" class="space-y-2">
           <p class="text-xs text-slate-500 text-center py-4">Belum ada sesi lari yang tersimpan.</p>
         </div>
@@ -235,8 +238,6 @@
 
     <!-- TAB 4: PROFIL / SETUP -->
     <section id="tab-profile" class="tab-content hidden space-y-5">
-      
-      <!-- Box 0: Pelari & Tema -->
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-4">
         <h3 class="text-brand-lime font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-user-gear"></i> Identitas & Tampilan</h3>
         <div>
@@ -253,7 +254,6 @@
         </div>
       </div>
 
-      <!-- Box 1: Plan -->
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
         <h3 class="text-brand-orange font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-wand-magic-sparkles"></i> Rencana Program Baru</h3>
         <button onclick="copyPrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT PROGRAM</button>
@@ -261,7 +261,6 @@
         <button onclick="savePlanJSON()" class="w-full bg-brand-lime hover:bg-lime-500 text-slate-900 font-black py-2.5 rounded-xl transition text-xs">SIMPAN RENCANA</button>
       </div>
 
-      <!-- Box 2: Import History -->
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
         <h3 class="text-brand-blue font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-clock-rotate-left"></i> Impor Riwayat Lari Lalu</h3>
         <button onclick="copyHistoryPrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT RIWAYAT</button>
@@ -269,7 +268,6 @@
         <button onclick="importHistoryJSON()" class="w-full bg-brand-blue hover:bg-sky-400 text-slate-900 font-black py-2.5 rounded-xl transition text-xs">IMPOR RIWAYAT LARI</button>
       </div>
 
-      <!-- Box 3: Backup -->
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
         <h3 class="text-slate-300 font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-database"></i> Backup & Data</h3>
         <button onclick="copyBackup()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-xs">Salin Data Backup</button>
@@ -277,6 +275,25 @@
       </div>
     </section>
   </main>
+
+  <!-- MODAL DETAIL RIWAYAT -->
+  <div id="run-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+    <div class="bg-slate-800 border border-slate-700 w-full max-w-sm rounded-2xl p-5 space-y-4 shadow-2xl relative">
+      <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+        <h3 class="font-bold text-white text-base flex items-center gap-2"><i class="fa-solid fa-person-running text-brand-orange"></i> Detail Sesi Lari</h3>
+        <button onclick="closeRunModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="modal-content-body" class="space-y-3 text-xs text-slate-300">
+        <!-- Injected via JS -->
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button id="modal-copy-btn" onclick="" class="flex-1 bg-brand-orange hover:bg-orange-600 text-white font-bold py-2 rounded-xl transition text-xs flex items-center justify-center gap-1.5">
+          <i class="fa-regular fa-copy"></i> Salin Laporan Sesi Ini
+        </button>
+        <button onclick="closeRunModal()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-xl transition text-xs">Tutup</button>
+      </div>
+    </div>
+  </div>
 
   <!-- BOTTOM NAV BAR -->
   <nav class="fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 flex justify-around p-2 z-50 pb-4 md:pb-2">
@@ -299,7 +316,7 @@
   </nav>
 
   <script>
-    const DB_KEY = 'ponproj_hm_tracker_v5';
+    const DB_KEY = 'ponproj_hm_tracker_v6';
     let appData = JSON.parse(localStorage.getItem(DB_KEY)) || { plan: null, runs: [], runnerName: 'Runner', theme: 'obsidian' };
     appData.runs = appData.runs || [];
     appData.runnerName = appData.runnerName || 'Runner';
@@ -468,7 +485,6 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         }
       });
 
-      // Fallback: Jika minggu aktif 0 km, ambil dari 7 hari terakhir agar tidak 0 jika data sudah lampau
       if (achievedKm === 0 && appData.runs.length > 0) {
         const sevenDaysAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
         appData.runs.forEach(run => {
@@ -621,9 +637,9 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         const pace = run.s_pace || run.x_pace || '-';
         const notes = run.notes ? `• ${run.notes}` : '';
         
+        // Bungkus dengan onclick untuk membuka detail modal
         container.innerHTML += `
-          <div class="bg-slate-900/60 border border-slate-700 rounded-xl p-3 flex justify-between items-center relative overflow-hidden group">
-            <button onclick="deleteRun('${run.date}')" class="absolute right-0 top-0 bottom-0 bg-red-600 w-12 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-trash"></i></button>
+          <div onclick='openRunDetail(${JSON.stringify(run)})' class="bg-slate-900/60 border border-slate-700 rounded-xl p-3 flex justify-between items-center relative overflow-hidden group cursor-pointer hover:border-brand-orange transition">
             <div class="flex items-center gap-3">
               <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-brand-orange text-xs"><i class="fa-solid fa-shoe-prints"></i></div>
               <div>
@@ -631,13 +647,66 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
                 <p class="text-xs font-bold text-white mt-0.5">RPE: ${run.rpe || '-'}/10 <span class="text-[10px] font-normal text-slate-400 truncate max-w-[140px] inline-block align-bottom">${notes}</span></p>
               </div>
             </div>
-            <div class="text-right mr-2 group-hover:mr-12 transition-all">
-              <p class="text-sm font-black text-white">${dist.toFixed(2)} <span class="text-[9px] font-normal text-slate-400">km</span></p>
-              <p class="text-[10px] font-bold text-slate-400">${pace}</p>
+            <div class="flex items-center gap-3">
+              <div class="text-right">
+                <p class="text-sm font-black text-white">${dist.toFixed(2)} <span class="text-[9px] font-normal text-slate-400">km</span></p>
+                <p class="text-[10px] font-bold text-slate-400">${pace}</p>
+              </div>
+              <button onclick="event.stopPropagation(); deleteRun('${run.date}')" class="text-slate-500 hover:text-red-400 p-1"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>
           </div>
         `;
       });
+    }
+
+    function openRunDetail(run) {
+      const modalBody = document.getElementById('modal-content-body');
+      const reportText = `Laporan Lari Tanggal: ${run.date}
+Distance: ${run.x_dist || '-'} km (Xiaomi) | ${run.s_dist || '-'} km (Strava)
+Pace: ${run.x_pace || '-'} (Xiaomi) | ${run.s_pace || '-'} (Strava)
+Duration: ${run.x_dur || '-'} (Xiaomi) | ${run.s_dur || '-'} (Strava)
+HR: Avg ${run.x_avghr || '-'} bpm, Max ${run.x_maxhr || '-'} bpm
+RPE: ${run.rpe} / 10
+Notes: ${run.notes || '-'}`;
+
+      modalBody.innerHTML = `
+        <div class="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-2">
+          <p class="text-brand-orange font-bold text-xs"><i class="fa-regular fa-calendar mr-1"></i> Tanggal: ${run.date}</p>
+          <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800 text-[11px]">
+            <div><span class="text-slate-400">Xiaomi Dist:</span> <b class="text-white">${run.x_dist || '-'} km</b></div>
+            <div><span class="text-slate-400">Strava Dist:</span> <b class="text-white">${run.s_dist || '-'} km</b></div>
+            <div><span class="text-slate-400">Xiaomi Pace:</span> <b class="text-white">${run.x_pace || '-'}</b></div>
+            <div><span class="text-slate-400">Strava Pace:</span> <b class="text-white">${run.s_pace || '-'}</b></div>
+            <div><span class="text-slate-400">Xiaomi Dur:</span> <b class="text-white">${run.x_dur || '-'}</b></div>
+            <div><span class="text-slate-400">Strava Dur:</span> <b class="text-white">${run.s_dur || '-'}</b></div>
+          </div>
+          <div class="pt-2 border-t border-slate-800 text-[11px] grid grid-cols-2 gap-2">
+            <div><span class="text-slate-400">Avg HR:</span> <b class="text-white">${run.x_avghr || '-'} bpm</b></div>
+            <div><span class="text-slate-400">Max HR:</span> <b class="text-white">${run.x_maxhr || '-'} bpm</b></div>
+          </div>
+          <div class="pt-1 text-[11px]">
+            <div><span class="text-slate-400">RPE:</span> <b class="text-brand-lime">${run.rpe || '-'}/10</b></div>
+            <div><span class="text-slate-400">Notes:</span> <span class="text-slate-200">${run.notes || '-'}</span></div>
+          </div>
+        </div>
+      `;
+
+      // Set action untuk tombol salin di modal
+      document.getElementById('modal-copy-btn').onclick = function() {
+        navigator.clipboard.writeText(reportText).then(() => {
+          alert("Laporan sesi ini berhasil disalin!");
+        });
+      };
+
+      const modal = document.getElementById('run-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRunModal() {
+      const modal = document.getElementById('run-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
     function deleteRun(dateStr) {
@@ -670,28 +739,35 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       appData.runs = appData.runs.filter(r => r.date !== date);
       appData.runs.push({ date, x_dist, x_pace, x_dur, x_avghr, x_maxhr, s_dist, s_pace, s_dur, rpe, notes });
       saveData();
-      alert("Latihan berhasil dicatat!");
-      generateReportPreview();
+      alert("Latihan berhasil dicatat & disimpan!");
     }
 
-    function generateReportPreview() {
+    function copyCurrentLogReport() {
       const date = document.getElementById('log-date').value;
-      const run = appData.runs.find(r => r.date === date);
-      if (!run) return;
-      const reportText = `Laporan Lari Tanggal: ${run.date}
-Distance: ${run.x_dist || '-'} km (Xiaomi) | ${run.s_dist || '-'} km (Strava)
-Pace: ${run.x_pace || '-'} (Xiaomi) | ${run.s_pace || '-'} (Strava)
-Duration: ${run.x_dur || '-'} (Xiaomi) | ${run.s_dur || '-'} (Strava)
-HR: Avg ${run.x_avghr || '-'} bpm, Max ${run.x_maxhr || '-'} bpm
-RPE: ${run.rpe} / 10
-Notes: ${run.notes || '-'}`;
-      document.getElementById('report-preview').innerText = reportText;
-      document.getElementById('report-section').classList.remove('hidden');
-    }
+      const x_dist = document.getElementById('log-x-dist').value;
+      const x_pace = document.getElementById('log-x-pace').value;
+      const x_dur = document.getElementById('log-x-dur').value;
+      const x_avghr = document.getElementById('log-x-avghr').value;
+      const x_maxhr = document.getElementById('log-x-maxhr').value;
+      const s_dist = document.getElementById('log-s-dist').value;
+      const s_pace = document.getElementById('log-s-pace').value;
+      const s_dur = document.getElementById('log-s-dur').value;
+      const rpe = document.getElementById('log-rpe').value;
+      const notes = document.getElementById('log-notes').value;
 
-    function copyReport() {
-      const text = document.getElementById('report-preview').innerText;
-      navigator.clipboard.writeText(text).then(() => { alert("Laporan disalin!"); });
+      if (!rpe) { alert("Isi form terlebih dahulu atau pastikan RPE terisi!"); return; }
+
+      const reportText = `Laporan Lari Tanggal: ${date}
+Distance: ${x_dist || '-'} km (Xiaomi) | ${s_dist || '-'} km (Strava)
+Pace: ${x_pace || '-'} (Xiaomi) | ${s_pace || '-'} (Strava)
+Duration: ${x_dur || '-'} (Xiaomi) | ${s_dur || '-'} (Strava)
+HR: Avg ${x_avghr || '-'} bpm, Max ${x_maxhr || '-'} bpm
+RPE: ${rpe} / 10
+Notes: ${notes || '-'}`;
+
+      navigator.clipboard.writeText(reportText).then(() => {
+        alert("Laporan berhasil disalin! Silakan tempel di ChatGPT.");
+      });
     }
 
     function copyPrompt() { navigator.clipboard.writeText(PROMPT_TEMPLATE).then(() => { alert("Prompt disalin!"); }); }
