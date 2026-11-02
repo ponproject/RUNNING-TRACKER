@@ -16,7 +16,7 @@
       theme: {
         extend: {
           fontFamily: { sans: ['Inter', 'sans-serif'] },
-          colors: { brand: { orange: '#FF5500', lime: '#CCFF00', dark: '#0F172A', card: '#1E293B', blue: '#38BDF8' } }
+          colors: { brand: { orange: '#FF5500', lime: '#CCFF00', dark: '#0F172A', card: '#1E293B', pink: '#EC4899', blue: '#38BDF8' } }
         }
       }
     }
@@ -61,12 +61,7 @@
         </div>
         <h1 class="font-black text-lg text-white tracking-tight">PONPROJ <span class="text-brand-orange">RUNNING</span></h1>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="switchTab('log')" class="bg-brand-orange/20 hover:bg-brand-orange/30 text-brand-orange border border-brand-orange/40 text-[10px] font-bold px-2.5 py-1.5 rounded-xl transition flex items-center gap-1.5">
-          <i class="fa-solid fa-plus"></i> Catat Lari
-        </button>
-        <span class="text-[10px] font-bold bg-slate-800 text-brand-lime px-2.5 py-1 rounded-full border border-slate-700">HM PLAN</span>
-      </div>
+      <span class="text-[10px] font-bold bg-slate-800 text-brand-lime px-2.5 py-1 rounded-full border border-slate-700">HM PLAN</span>
     </div>
   </header>
 
@@ -80,22 +75,28 @@
           <p class="text-xs text-slate-400 font-medium" id="greeting-text">Halo,</p>
           <h2 class="text-xl font-black text-white" id="runner-display-name">Runner</h2>
         </div>
-        <div id="dash-weekly-badge" class="text-[10px] font-bold bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-lg text-brand-lime">
-          Progress W1: 0%
-        </div>
       </div>
 
+      <!-- TOMBOL PINTASAN: CATAT LARI -->
+      <button onclick="switchTab('log')" class="w-full bg-pink-600 hover:bg-pink-500 text-white font-bold py-3.5 rounded-2xl transition shadow-lg shadow-pink-600/20 text-center text-sm flex items-center justify-center gap-2">
+        Catat lari
+      </button>
+
       <!-- FOKUS MINGGU INI (GPT NOTES) -->
-      <div class="glass-card bg-slate-800 p-3.5 rounded-2xl border border-slate-700/80 shadow-md flex items-start gap-3">
-        <div class="w-8 h-8 rounded-xl bg-brand-lime/10 text-brand-lime flex items-center justify-center flex-shrink-0 mt-0.5 border border-brand-lime/20">
-          <i class="fa-solid fa-bullseye text-xs"></i>
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700/80 shadow-md space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-white">Fokus minggu ini</h3>
+          <button onclick="switchTab('program')" class="text-xs font-medium text-pink-400 hover:text-pink-300 transition">Lihat program</button>
         </div>
-        <div class="flex-1">
-          <div class="flex justify-between items-center mb-1">
-            <h3 class="text-[11px] font-bold text-brand-lime uppercase tracking-wider">Fokus Minggu Ini</h3>
-            <span class="text-[9px] text-slate-400" id="dash-coach-week">Minggu -</span>
+        <p class="text-xs text-slate-300 leading-relaxed" id="dash-coach-notes">Belum ada catatan fokus dari pelatih. Impor rencana program melalui tab Profil.</p>
+        <div class="space-y-1 pt-1">
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span id="dash-progress-label">Target 0 km, long run 0 km</span>
+            <span id="dash-progress-status" class="text-pink-400 font-bold">Berjalan</span>
           </div>
-          <p class="text-xs text-slate-300 leading-relaxed" id="dash-coach-notes">Belum ada catatan fokus dari pelatih. Impor rencana program melalui tab Profil.</p>
+          <div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
+            <div id="dash-focus-bar" class="bg-pink-500 h-full w-0 transition-all"></div>
+          </div>
         </div>
       </div>
 
@@ -160,9 +161,9 @@
     <!-- TAB 2: CATAT LARI -->
     <section id="tab-log" class="tab-content hidden space-y-4">
       <div class="glass-card bg-slate-800 p-5 rounded-2xl border border-slate-700 space-y-4 shadow-lg">
-        <div class="flex items-center gap-2 mb-2 border-b border-slate-700 pb-3">
-          <div class="w-8 h-8 bg-slate-700 rounded-full flex items-center justify-center text-white"><i class="fa-solid fa-pen-to-square"></i></div>
+        <div class="flex items-center justify-between mb-2 border-b border-slate-700 pb-3">
           <h2 class="text-lg font-bold text-white" id="form-title">Catat Manual</h2>
+          <button onclick="switchTab('dashboard')" class="text-xs text-slate-400 hover:text-white">Tutup formulir</button>
         </div>
         
         <input type="hidden" id="edit-mode-date" value="">
@@ -252,16 +253,6 @@
           <p class="text-xs text-slate-400 text-center py-4">Belum ada program. Silakan setup di tab Profil.</p>
         </div>
       </div>
-
-      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 pt-4">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-brand-orange"></i> Riwayat Lari Tersimpan</h2>
-          <span class="text-[10px] text-slate-400" id="history-count">0 Sesi</span>
-        </div>
-        <div id="history-list" class="space-y-2">
-          <p class="text-xs text-slate-500 text-center py-4">Belum ada sesi lari yang tersimpan.</p>
-        </div>
-      </div>
     </section>
 
     <!-- TAB 4: PROFIL / SETUP -->
@@ -325,7 +316,7 @@
   </nav>
 
   <script>
-    const DB_KEY = 'ponproj_hm_tracker_v7';
+    const DB_KEY = 'ponproj_hm_tracker_v8';
     let appData = JSON.parse(localStorage.getItem(DB_KEY)) || { plan: null, runs: [], runnerName: 'Runner', theme: 'obsidian' };
     appData.runs = appData.runs || [];
     appData.runnerName = appData.runnerName || 'Runner';
@@ -342,7 +333,8 @@ Struktur wajib:
     {
       "week": 1,
       "targetKm": 25,
-      "focus": "Fokus minggu ini misalnya membangun aerobic base dan konsistensi zone 2.",
+      "longRunKm": 10,
+      "focus": "Recovery dan stabilisasi...",
       "sessions": [
         {"day": 1, "type": "easy", "title": "Easy Run", "km": 5, "pace": "7:00", "note": "Zone 2"}
       ]
@@ -411,6 +403,15 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       return start.toISOString().split('T')[0];
     }
 
+    function formatDateRange(startDateStr, weekNum) {
+      const start = new Date(startDateStr);
+      start.setDate(start.getDate() + (weekNum - 1) * 7);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 6);
+      const opts = { day: 'numeric', month: 'short' };
+      return `${start.toLocaleDateString('id-ID', opts)} – ${end.toLocaleDateString('id-ID', opts)}`;
+    }
+
     function parsePaceToSeconds(paceStr) {
       if(!paceStr) return 0;
       const parts = paceStr.replace('"', '').replace("'", ':').split(':');
@@ -433,7 +434,6 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         renderGreeting();
         renderDashboard();
         renderProgram();
-        renderHistory();
         if (appData.plan) {
           document.getElementById('json-input').value = JSON.stringify(appData.plan, null, 2);
         }
@@ -485,12 +485,11 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       
       document.getElementById('dash-week-label').innerText = `Minggu Ke-${currentWeekNum}`;
 
-      let currentWeekData = plan.weeks.find(w => w.week === currentWeekNum) || { targetKm: 0, sessions: [], focus: "Fokus minggu ini belum diatur." };
+      let currentWeekData = plan.weeks.find(w => w.week === currentWeekNum) || { targetKm: 0, longRunKm: 0, sessions: [], focus: "Fokus minggu ini belum diatur." };
       
       // Render Coach Focus & Notes
-      document.getElementById('dash-coach-week').innerText = `Minggu ${currentWeekNum}`;
       document.getElementById('dash-coach-notes').innerText = currentWeekData.focus || "Ikuti instruksi latihan sesuai zona dan pace yang ditentukan.";
-
+      
       const weekDates = [];
       for(let d=1; d<=7; d++){ weekDates.push(getDateForSession(plan.startDate, currentWeekNum, d)); }
 
@@ -513,10 +512,12 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
 
       document.getElementById('stat-weekly-dist').innerHTML = `${achievedKm.toFixed(1)} <span class="text-[10px] font-normal text-slate-400">KM</span>`;
 
-      // Weekly Progress Badge
-      const weeklyTarget = currentWeekData.targetKm || 1;
-      const weeklyPct = Math.min(100, Math.round((achievedKm / weeklyTarget) * 100));
-      document.getElementById('dash-weekly-badge').innerText = `Progress W${currentWeekNum}: ${weeklyPct}%`;
+      const targetKm = currentWeekData.targetKm || 0;
+      const longRunTarget = currentWeekData.longRunKm || 0;
+      document.getElementById('dash-progress-label').innerText = `Target ${targetKm} km, long run ${longRunTarget} km`;
+      
+      const focusPct = targetKm > 0 ? Math.min(100, Math.round((achievedKm / targetKm) * 100)) : 0;
+      document.getElementById('dash-focus-bar').style.width = `${focusPct}%`;
 
       let totalTargetKm = 0;
       plan.weeks.forEach(w => totalTargetKm += (w.targetKm || 0));
@@ -583,6 +584,13 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-800 rounded-xl">Rencana belum diatur.</p>`;
         return;
       }
+
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const startDate = new Date(appData.plan.startDate);
+      startDate.setHours(0,0,0,0);
+      const daysSinceStart = Math.floor((today - startDate) / (1000 * 60 * 60 * 24));
+      const currentWeekNum = Math.max(1, Math.floor(daysSinceStart / 7) + 1);
 
       container.innerHTML = '';
       appData.plan.weeks.forEach(week => {
@@ -659,22 +667,31 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
             `;
         });
 
-        const pct = week.targetKm > 0 ? (achievedKm / week.targetKm) * 100 : 0;
-        let badge = `<span class="px-2 py-0.5 rounded-md text-[9px] font-bold bg-slate-700 text-slate-300">TERLEWAT</span>`;
-        if (pct >= 90) badge = `<span class="px-2 py-0.5 rounded-md text-[9px] font-bold bg-brand-lime text-slate-900">TERCAPAI</span>`;
-        else if (pct >= 50) badge = `<span class="px-2 py-0.5 rounded-md text-[9px] font-bold bg-amber-400 text-slate-900">SEBAGIAN</span>`;
+        const dateRangeStr = formatDateRange(appData.plan.startDate, week.week);
+        let statusBadge = week.week < currentWeekNum ? '<span class="text-slate-400">Selesai</span>' : (week.week === currentWeekNum ? '<span class="text-pink-400 font-bold">Berjalan</span>' : '<span class="text-slate-400">Akan datang</span>');
 
         container.innerHTML += `
-          <div class="bg-slate-900/60 border border-slate-700 rounded-xl overflow-hidden shadow-sm mb-3">
-            <div class="p-3 bg-slate-900 flex justify-between items-center border-b border-slate-700">
-              <h4 class="font-bold text-sm text-white">Minggu ${week.week} <span class="text-[10px] text-slate-400 font-normal">(${week.targetKm} km)</span></h4>
-              <div class="flex items-center gap-2">
-                <span class="text-[10px] font-bold text-slate-300">${achievedKm.toFixed(1)} km</span>
-                ${badge}
+          <div class="bg-slate-900/60 border border-slate-700 rounded-2xl overflow-hidden shadow-sm mb-4">
+            <div class="p-3.5 bg-slate-900 flex justify-between items-center border-b border-slate-700">
+              <div>
+                <h4 class="font-bold text-sm text-white">Minggu ${week.week} <span class="text-[11px] text-slate-400 font-normal ml-1">${dateRangeStr}</span></h4>
               </div>
+              <div class="text-xs font-semibold">${statusBadge}</div>
             </div>
-            ${week.focus ? `<div class="bg-brand-lime/10 px-3 py-2 border-b border-slate-700 text-[11px] text-brand-lime"><i class="fa-solid fa-circle-info mr-1"></i> <strong>Fokus:</strong> ${week.focus}</div>` : ''}
-            <div class="p-2 px-3">${sessionsHtml}</div>
+            <div class="px-3.5 py-2.5 bg-slate-950/30 border-b border-slate-700/50 flex justify-between text-xs text-slate-300 font-medium">
+              <span>${achievedKm.toFixed(1)} / ${week.targetKm} km</span>
+              <span>Long run 0.0 / ${week.longRunKm || 0} km</span>
+              <span>Pace -</span>
+            </div>
+            ${week.focus ? `<div class="px-3.5 py-2.5 border-b border-slate-700/50 text-xs text-slate-300 leading-relaxed">${week.focus}</div>` : ''}
+            <div class="p-2 px-3.5">
+              <details class="group">
+                <summary class="cursor-pointer text-xs font-bold text-pink-400 py-1.5 flex items-center gap-1.5 select-none">
+                  <i class="fa-solid fa-play text-[9px] transition-transform group-open:rotate-90"></i> Sesi minggu ini (${sessionsArr.length})
+                </summary>
+                <div class="mt-2 space-y-1">${sessionsHtml}</div>
+              </details>
+            </div>
           </div>
         `;
       });
@@ -716,49 +733,6 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       document.getElementById('btn-save-run').innerText = "SIMPAN DATA LARI";
       document.getElementById('btn-cancel-edit').classList.add('hidden');
       document.getElementById('report-section').classList.add('hidden');
-    }
-
-    function renderHistory() {
-      const container = document.getElementById('history-list');
-      document.getElementById('history-count').innerText = `${appData.runs.length} Sesi`;
-      
-      if(appData.runs.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4 bg-slate-900 rounded-xl border border-slate-700">Belum ada sesi lari yang tersimpan.</p>`;
-        return;
-      }
-
-      container.innerHTML = '';
-      const sortedRuns = [...appData.runs].sort((a,b) => new Date(b.date) - new Date(a.date));
-
-      sortedRuns.forEach(run => {
-        const dist = parseFloat(run.s_dist) || parseFloat(run.x_dist) || 0;
-        const pace = run.s_pace || run.x_pace || '-';
-        const notes = run.notes ? `• ${run.notes}` : '';
-        
-        container.innerHTML += `
-          <div class="bg-slate-900/60 border border-slate-700 rounded-xl p-3 flex justify-between items-center relative overflow-hidden group">
-            <button onclick="deleteRun('${run.date}')" class="absolute right-0 top-0 bottom-0 bg-red-600 w-12 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-trash"></i></button>
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-brand-orange text-xs"><i class="fa-solid fa-shoe-prints"></i></div>
-              <div>
-                <p class="text-[10px] font-bold text-brand-lime">${run.date}</p>
-                <p class="text-xs font-bold text-white mt-0.5">RPE: ${run.rpe || '-'}/10 <span class="text-[10px] font-normal text-slate-400 truncate max-w-[140px] inline-block align-bottom">${notes}</span></p>
-              </div>
-            </div>
-            <div class="text-right mr-2 group-hover:mr-12 transition-all">
-              <p class="text-sm font-black text-white">${dist.toFixed(2)} <span class="text-[9px] font-normal text-slate-400">km</span></p>
-              <p class="text-[10px] font-bold text-slate-400">${pace}</p>
-            </div>
-          </div>
-        `;
-      });
-    }
-
-    function deleteRun(dateStr) {
-      if(confirm(`Hapus catatan lari tanggal ${dateStr}?`)) {
-        appData.runs = appData.runs.filter(r => r.date !== dateStr);
-        saveData();
-      }
     }
 
     function addNote(text) {
