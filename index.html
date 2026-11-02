@@ -223,15 +223,16 @@
           Hapus Catatan Lari Ini
         </button>
 
-        <div id="report-section" class="hidden pt-4 border-t border-slate-700 space-y-3">
-          <p class="text-[11px] text-brand-lime font-bold uppercase mb-2">Pratinjau Laporan (Untuk ChatGPT)</p>
+        <div id="report-section" class="pt-4 border-t border-slate-700 space-y-3">
+          <p class="text-[11px] text-brand-lime font-bold uppercase">Salin Data Lari ke ChatGPT</p>
+          <p class="text-[11px] text-slate-400">Terisi otomatis dari formulir di atas. Salin, lalu tempel di chat ChatGPT-mu.</p>
           <pre id="report-preview" class="bg-slate-900 p-3 rounded-lg text-[10px] text-slate-300 whitespace-pre-wrap overflow-x-auto border border-slate-700"></pre>
           <div class="flex gap-2">
             <button onclick="copyReport()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-xs">
-              <i class="fa-regular fa-copy"></i> SALIN LAPORAN
+              <i class="fa-regular fa-copy"></i> SALIN DATA LARI
             </button>
             <button onclick="copyReportToGPT()" class="flex-1 bg-brand-orange hover:brightness-110 text-onp font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-xs shadow-md">
-              <i class="fa-solid fa-robot"></i> SALIN KE GPT
+              <i class="fa-solid fa-robot"></i> SALIN &amp; BUKA GPT
             </button>
           </div>
         </div>
@@ -704,7 +705,7 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       document.getElementById('btn-cancel-edit').classList.add('hidden');
       document.getElementById('btn-delete-run').classList.add('hidden');
     }
-    function cancelEdit() { resetForm(); document.getElementById('report-section').classList.add('hidden'); }
+    function cancelEdit() { resetForm(); lastReportText = ''; showReport(''); }
     function editRunById(id) {
       const run = appData.runs.find((r) => r.id === id);
       if (!run) return;
@@ -716,12 +717,13 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       document.getElementById('btn-save-run').innerText = 'SIMPAN PERUBAHAN';
       document.getElementById('btn-cancel-edit').classList.remove('hidden');
       document.getElementById('btn-delete-run').classList.remove('hidden');
-      document.getElementById('report-section').classList.add('hidden');
+      updateLivePreview();
       switchTab('log');
     }
     function addNote(text) {
       const t = document.getElementById('log-notes');
       t.value = t.value ? t.value + ', ' + text : text;
+      updateLivePreview();
     }
     function saveRun() {
       const g = (id) => document.getElementById(id).value.trim();
@@ -746,23 +748,39 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       saveData();
       switchTab('program');
     }
-    function generateReportPreview(run) {
-      lastReportText = `Laporan Lari Tanggal: ${run.date}
+    function reportText(run) {
+      return `Laporan Lari Tanggal: ${run.date}
 Distance: ${run.x_dist || '-'} km (Xiaomi) | ${run.s_dist || '-'} km (Strava)
 Pace: ${run.x_pace || '-'} (Xiaomi) | ${run.s_pace || '-'} (Strava)
 Duration: ${run.x_dur || '-'} (Xiaomi) | ${run.s_dur || '-'} (Strava)
 HR: Avg ${run.x_avghr || '-'} bpm, Max ${run.x_maxhr || '-'} bpm
-RPE: ${run.rpe} / 10
+RPE: ${run.rpe ? run.rpe + ' / 10' : '-'}
 Notes: ${run.notes || '-'}`;
-      document.getElementById('report-preview').innerText = lastReportText;
-      document.getElementById('report-section').classList.remove('hidden');
     }
+    const PLACEHOLDER = 'Isi formulir di atas. Data lari akan muncul di sini dan siap disalin.';
+    function showReport(text) { document.getElementById('report-preview').innerText = text || PLACEHOLDER; }
+    function updateLivePreview() {
+      const g = (id) => document.getElementById(id).value.trim();
+      if (Object.keys(FIELDS).some((el) => g(el))) {
+        const run = { date: g('log-date') };
+        Object.entries(FIELDS).forEach(([el, key]) => { run[key] = g(el); });
+        lastReportText = reportText(run);
+      }
+      showReport(lastReportText);
+    }
+    function generateReportPreview(run) { lastReportText = reportText(run); showReport(lastReportText); }
     function copyText(text, okMsg) {
       if (!navigator.clipboard) { alert('Browser ini tidak mengizinkan salin otomatis.'); return Promise.resolve(false); }
       return navigator.clipboard.writeText(text).then(() => { if (okMsg) alert(okMsg); return true; }).catch(() => { alert('Gagal menyalin.'); return false; });
     }
-    function copyReport() { return copyText(lastReportText, 'Laporan disalin!'); }
-    function copyReportToGPT() { copyText(lastReportText, '').then((ok) => { if (ok) window.open('https://chatgpt.com', '_blank'); }); }
+    function copyReport() {
+      if (!lastReportText) { alert('Isi formulir dulu supaya ada data lari untuk disalin.'); return Promise.resolve(false); }
+      return copyText(lastReportText, 'Data lari disalin! Tempel di chat ChatGPT-mu.');
+    }
+    function copyReportToGPT() {
+      if (!lastReportText) { alert('Isi formulir dulu supaya ada data lari untuk disalin.'); return; }
+      copyText(lastReportText, '').then((ok) => { if (ok) window.open('https://chatgpt.com', '_blank'); });
+    }
     function copyPrompt() { copyText(PROMPT_TEMPLATE, 'Prompt disalin!'); }
     function copyHistoryPrompt() { copyText(HISTORY_PROMPT, 'Prompt Riwayat disalin!'); }
 
@@ -828,6 +846,10 @@ Notes: ${run.notes || '-'}`;
       applyTheme();
       refreshUI();
       fillPlanBox();
+      const tl = document.getElementById('tab-log');
+      tl.addEventListener('input', updateLivePreview);
+      tl.addEventListener('change', updateLivePreview);
+      showReport('');
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
     };
   </script>
