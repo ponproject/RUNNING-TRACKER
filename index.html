@@ -12,6 +12,7 @@
 
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: { sans: ['Inter', 'sans-serif'] },
@@ -21,25 +22,47 @@
     }
   </script>
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #0F172A; color: #F8FAFC; -webkit-tap-highlight-color: transparent; padding-bottom: 85px; }
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; padding-bottom: 85px; transition: background 0.3s, color 0.3s; }
+    
+    /* Theme Styles */
+    body.theme-obsidian { background-color: #0B0F19; color: #F8FAFC; }
+    body.theme-glass { 
+      background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%);
+      color: #F8FAFC;
+    }
+    body.theme-glass .glass-card {
+      background: rgba(30, 41, 59, 0.65) !important;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+    body.theme-light { background-color: #F1F5F9; color: #0F172A; }
+    body.theme-light .glass-card, body.theme-light .bg-slate-800, body.theme-light .bg-slate-900 {
+      background-color: #FFFFFF !important;
+      color: #0F172A !important;
+      border-color: #E2E8F0 !important;
+    }
+    body.theme-light .text-white { color: #0F172A !important; }
+    body.theme-light .text-slate-400, body.theme-light .text-slate-500 { color: #64748B !important; }
+
     .hidden { display: none !important; }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: #0F172A; }
+    ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
   </style>
 </head>
-<body>
+<body class="theme-obsidian">
 
   <!-- HEADER -->
-  <header class="bg-slate-900 border-b border-slate-800 p-4 sticky top-0 z-40 shadow-md">
+  <header class="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 p-4 sticky top-0 z-40 shadow-md">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-brand-orange text-slate-950 flex items-center justify-center font-black">
+        <div class="w-8 h-8 rounded-lg bg-brand-orange text-slate-950 flex items-center justify-center font-black shadow-lg shadow-brand-orange/20">
           <i class="fa-solid fa-person-running"></i>
         </div>
         <h1 class="font-black text-lg text-white tracking-tight">PONPROJ <span class="text-brand-orange">RUNNING</span></h1>
       </div>
-      <span class="text-[10px] font-bold bg-slate-800 text-brand-lime px-2 py-1 rounded-full border border-slate-700">HM PLAN</span>
+      <span class="text-[10px] font-bold bg-slate-800 text-brand-lime px-2.5 py-1 rounded-full border border-slate-700">HM PLAN</span>
     </div>
   </header>
 
@@ -48,16 +71,20 @@
     
     <!-- TAB 1: DASHBOARD -->
     <section id="tab-dashboard" class="tab-content space-y-5">
-      <div class="bg-gradient-to-br from-brand-orange/20 to-slate-900 p-4 rounded-2xl border border-brand-orange/30 shadow-lg relative overflow-hidden">
-        <div class="absolute -right-4 -bottom-4 opacity-10 text-brand-orange text-6xl"><i class="fa-solid fa-bolt"></i></div>
+      
+      <!-- Greeting & Runner Name -->
+      <div class="px-1">
+        <p class="text-xs text-slate-400 font-medium" id="greeting-text">Halo,</p>
+        <h2 class="text-xl font-black text-white" id="runner-display-name">Runner</h2>
+      </div>
+
+      <!-- Latihan Hari Ini (Tanpa Race H- Lwt) -->
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-4 -bottom-4 opacity-10 text-brand-orange text-6xl pointer-events-none"><i class="fa-solid fa-bolt"></i></div>
         <div class="relative z-10 flex justify-between items-start mb-3">
           <div>
             <p class="text-[10px] text-brand-lime font-bold uppercase tracking-wider mb-1" id="dash-week-label">Minggu Ke-?</p>
-            <h2 class="text-lg font-black text-white">Latihan Hari Ini</h2>
-          </div>
-          <div class="text-right">
-            <p class="text-[9px] text-slate-400 font-bold uppercase">Race H-</p>
-            <p class="text-xl font-black text-brand-orange" id="dash-countdown">--</p>
+            <h2 class="text-base font-black text-white">Latihan Hari Ini</h2>
           </div>
         </div>
         <div id="dash-today-session" class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 text-slate-300 text-xs text-center backdrop-blur-sm">
@@ -65,8 +92,9 @@
         </div>
       </div>
 
+      <!-- Quick Stats Grid -->
       <div class="grid grid-cols-2 gap-3">
-        <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
+        <div class="glass-card bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
           <div class="flex justify-between items-center text-slate-400 mb-1">
             <span class="text-[10px] font-bold uppercase">Total Dist</span>
             <i class="fa-solid fa-route text-brand-orange text-xs"></i>
@@ -74,7 +102,7 @@
           <div class="text-2xl font-black text-white" id="stat-total-dist">0.0 <span class="text-[10px] font-normal text-slate-400">KM</span></div>
         </div>
         
-        <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
+        <div class="glass-card bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
           <div class="flex justify-between items-center text-slate-400 mb-1">
             <span class="text-[10px] font-bold uppercase">Weekly Vol</span>
             <i class="fa-solid fa-chart-line text-brand-lime text-xs"></i>
@@ -82,7 +110,7 @@
           <div class="text-2xl font-black text-white" id="stat-weekly-dist">0.0 <span class="text-[10px] font-normal text-slate-400">KM</span></div>
         </div>
 
-        <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
+        <div class="glass-card bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
           <div class="flex justify-between items-center text-slate-400 mb-1">
             <span class="text-[10px] font-bold uppercase">Avg Pace</span>
             <i class="fa-solid fa-stopwatch text-sky-400 text-xs"></i>
@@ -90,7 +118,7 @@
           <div class="text-xl font-black text-white mt-1" id="stat-avg-pace">0:00 <span class="text-[10px] font-normal text-slate-400">/KM</span></div>
         </div>
 
-        <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
+        <div class="glass-card bg-slate-800 p-3 rounded-xl border border-slate-700 shadow-md">
           <div class="flex justify-between items-center text-slate-400 mb-1">
             <span class="text-[10px] font-bold uppercase">Plan Prog</span>
             <i class="fa-solid fa-bars-progress text-amber-400 text-xs"></i>
@@ -102,20 +130,16 @@
         </div>
       </div>
 
-      <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-md">
-        <h3 class="text-xs font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-chart-column text-brand-orange"></i> Weekly Mileage</h3>
-        <div class="h-40"><canvas id="weeklyChart"></canvas></div>
-      </div>
-
-      <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-md">
-        <h3 class="text-xs font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-gauge-high text-brand-lime"></i> Pace Comparison (Last 5 Runs)</h3>
-        <div class="h-40"><canvas id="paceChart"></canvas></div>
+      <!-- Weekly Mileage Chart Only -->
+      <div class="glass-card bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-md">
+        <h3 class="text-xs font-bold text-white mb-3 flex items-center gap-2"><i class="fa-solid fa-chart-column text-brand-orange"></i> Weekly Mileage Progress</h3>
+        <div class="h-44"><canvas id="weeklyChart"></canvas></div>
       </div>
     </section>
 
     <!-- TAB 2: CATAT LARI -->
     <section id="tab-log" class="tab-content hidden space-y-4">
-      <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 space-y-4 shadow-lg">
+      <div class="glass-card bg-slate-800 p-5 rounded-2xl border border-slate-700 space-y-4 shadow-lg">
         <div class="flex items-center gap-2 mb-2 border-b border-slate-700 pb-3">
           <div class="w-8 h-8 bg-slate-700 rounded-full flex items-center justify-center text-white"><i class="fa-solid fa-pen-to-square"></i></div>
           <h2 class="text-lg font-bold text-white">Catat Manual</h2>
@@ -188,19 +212,19 @@
 
     <!-- TAB 3: PROGRAM & HISTORY -->
     <section id="tab-program" class="tab-content hidden space-y-6">
-      <div>
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700">
         <div class="flex items-center justify-between mb-3 border-b border-slate-700 pb-2">
-          <h2 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-list-check text-brand-lime"></i> Rencana Program</h2>
-          <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-1 rounded">Dari ChatGPT JSON</span>
+          <h2 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-list-check text-brand-lime"></i> Rencana Program</h2>
+          <span class="text-[10px] text-slate-400 bg-slate-900 px-2 py-1 rounded">JSON ChatGPT</span>
         </div>
         <div id="program-list" class="space-y-4">
-          <p class="text-xs text-slate-400 text-center py-4 bg-slate-800 rounded-xl">Belum ada program. Silakan setup di tab Profil.</p>
+          <p class="text-xs text-slate-400 text-center py-4">Belum ada program. Silakan setup di tab Profil.</p>
         </div>
       </div>
 
-      <div class="pt-4 border-t border-slate-800">
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 pt-4">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-lg font-bold text-white flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-brand-orange"></i> Riwayat Lari Tersimpan</h2>
+          <h2 class="text-sm font-bold text-white flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-brand-orange"></i> Riwayat Lari Tersimpan</h2>
           <span class="text-[10px] text-slate-400" id="history-count">0 Sesi</span>
         </div>
         <div id="history-list" class="space-y-2">
@@ -211,23 +235,42 @@
 
     <!-- TAB 4: PROFIL / SETUP -->
     <section id="tab-profile" class="tab-content hidden space-y-5">
-      <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
-        <h3 class="text-brand-orange font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-wand-magic-sparkles"></i> 1. Rencana Program Baru</h3>
-        <p class="text-[11px] text-slate-400 leading-relaxed">Minta ChatGPT membuat jadwal masa depan menggunakan prompt ini, lalu tempel hasilnya di bawah.</p>
+      
+      <!-- Box 0: Pelari & Tema -->
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-4">
+        <h3 class="text-brand-lime font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-user-gear"></i> Identitas & Tampilan</h3>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase">Nama Pelari</label>
+          <input type="text" id="runner-name-input" placeholder="Masukkan nama kamu..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:border-brand-lime focus:outline-none" oninput="saveRunnerProfile()">
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase">Pilihan Tema</label>
+          <select id="theme-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:border-brand-lime focus:outline-none" onchange="changeTheme(this.value)">
+            <option value="obsidian">Dark Obsidian (Modern)</option>
+            <option value="glass">Dark Kaca iOS (Glassmorphism)</option>
+            <option value="light">Clean Light (Terang)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Box 1: Plan -->
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
+        <h3 class="text-brand-orange font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-wand-magic-sparkles"></i> Rencana Program Baru</h3>
         <button onclick="copyPrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT PROGRAM</button>
-        <textarea id="json-input" rows="4" placeholder='{"race": "Target HM", "startDate": "...", "weeks": [...]}' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-brand-lime text-[10px] font-mono focus:border-brand-lime focus:outline-none scrollbar-thin"></textarea>
+        <textarea id="json-input" rows="3" placeholder='{"race": "Target HM", ...}' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-brand-lime text-[10px] font-mono focus:border-brand-lime focus:outline-none"></textarea>
         <button onclick="savePlanJSON()" class="w-full bg-brand-lime hover:bg-lime-500 text-slate-900 font-black py-2.5 rounded-xl transition text-xs">SIMPAN RENCANA</button>
       </div>
 
-      <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
-        <h3 class="text-brand-blue font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-clock-rotate-left"></i> 2. Impor Riwayat Lari Lalu</h3>
-        <p class="text-[11px] text-slate-400 leading-relaxed">Minta ChatGPT merangkum lari yang sudah berlalu ke format JSON khusus, lalu tempel di sini.</p>
+      <!-- Box 2: Import History -->
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
+        <h3 class="text-brand-blue font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-clock-rotate-left"></i> Impor Riwayat Lari Lalu</h3>
         <button onclick="copyHistoryPrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT RIWAYAT</button>
-        <textarea id="json-history-input" rows="4" placeholder='[{"date": "2026-11-01", "x_dist": 5.0, "rpe": 4}]' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-brand-blue text-[10px] font-mono focus:border-brand-blue focus:outline-none scrollbar-thin"></textarea>
+        <textarea id="json-history-input" rows="3" placeholder='[{"date": "2026-11-01", ...}]' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-brand-blue text-[10px] font-mono focus:border-brand-blue focus:outline-none"></textarea>
         <button onclick="importHistoryJSON()" class="w-full bg-brand-blue hover:bg-sky-400 text-slate-900 font-black py-2.5 rounded-xl transition text-xs">IMPOR RIWAYAT LARI</button>
       </div>
 
-      <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
+      <!-- Box 3: Backup -->
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
         <h3 class="text-slate-300 font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-database"></i> Backup & Data</h3>
         <button onclick="copyBackup()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 rounded-xl transition text-xs">Salin Data Backup</button>
         <button onclick="clearData()" class="w-full bg-red-900/40 hover:bg-red-900/60 text-red-400 font-bold py-2 rounded-xl transition text-xs border border-red-900/50">Hapus Semua Data</button>
@@ -256,9 +299,11 @@
   </nav>
 
   <script>
-    const DB_KEY = 'ponproj_hm_tracker_v4';
-    let appData = JSON.parse(localStorage.getItem(DB_KEY)) || { plan: null, runs: [] };
+    const DB_KEY = 'ponproj_hm_tracker_v5';
+    let appData = JSON.parse(localStorage.getItem(DB_KEY)) || { plan: null, runs: [], runnerName: 'Runner', theme: 'obsidian' };
     appData.runs = appData.runs || [];
+    appData.runnerName = appData.runnerName || 'Runner';
+    appData.theme = appData.theme || 'obsidian';
 
     const PROMPT_TEMPLATE = `Buatkan/Perbarui program latihan Half Marathon saya. 
 Berikan output HANYA dalam format JSON baku tanpa teks pengantar atau markdown block. 
@@ -290,10 +335,12 @@ Format Wajib:
 Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
 
     let weeklyChartInstance = null;
-    let paceChartInstance = null;
 
     window.onload = () => {
       document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('runner-name-input').value = appData.runnerName;
+      document.getElementById('theme-select').value = appData.theme;
+      applyTheme(appData.theme);
       refreshUI();
     };
 
@@ -302,7 +349,22 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       refreshUI();
     }
 
-    // Dibuat global agar terpanggil dengan benar oleh tombol onclick
+    function changeTheme(themeVal) {
+      appData.theme = themeVal;
+      applyTheme(themeVal);
+      saveData();
+    }
+
+    function applyTheme(themeVal) {
+      document.body.className = `theme-${themeVal}`;
+    }
+
+    function saveRunnerProfile() {
+      const nameVal = document.getElementById('runner-name-input').value;
+      appData.runnerName = nameVal || 'Runner';
+      saveData();
+    }
+
     window.switchTab = function(tabId) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.nav-btn').forEach(el => {
@@ -340,6 +402,7 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
     function refreshUI() {
       try {
         appData.runs = appData.runs || [];
+        renderGreeting();
         renderDashboard();
         renderProgram();
         renderHistory();
@@ -349,6 +412,17 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       } catch (e) {
         console.error("Kesalahan Rendering UI:", e);
       }
+    }
+
+    function renderGreeting() {
+      const hour = new Date().getHours();
+      let greeting = "Selamat Pagi";
+      if (hour >= 11 && hour < 15) greeting = "Selamat Siang";
+      else if (hour >= 15 && hour < 18) greeting = "Selamat Sore";
+      else if (hour >= 18 || hour < 4) greeting = "Selamat Malam";
+
+      document.getElementById('greeting-text').innerText = `${greeting},`;
+      document.getElementById('runner-display-name').innerText = appData.runnerName || 'Runner';
     }
 
     function renderDashboard() {
@@ -376,10 +450,6 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       const today = new Date();
       today.setHours(0,0,0,0);
       
-      const raceDate = new Date(plan.raceDate);
-      const diffDays = Math.ceil((raceDate - today) / (1000 * 60 * 60 * 24));
-      document.getElementById('dash-countdown').innerText = diffDays >= 0 ? diffDays : 'Lwt';
-
       const startDate = new Date(plan.startDate);
       startDate.setHours(0,0,0,0);
       const daysSinceStart = Math.floor((today - startDate) / (1000 * 60 * 60 * 24));
@@ -397,6 +467,17 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
           achievedKm += parseFloat(run.s_dist) || parseFloat(run.x_dist) || 0;
         }
       });
+
+      // Fallback: Jika minggu aktif 0 km, ambil dari 7 hari terakhir agar tidak 0 jika data sudah lampau
+      if (achievedKm === 0 && appData.runs.length > 0) {
+        const sevenDaysAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+        appData.runs.forEach(run => {
+          const runDate = new Date(run.date);
+          if (runDate >= sevenDaysAgo && runDate <= today) {
+            achievedKm += parseFloat(run.s_dist) || parseFloat(run.x_dist) || 0;
+          }
+        });
+      }
 
       document.getElementById('stat-weekly-dist').innerHTML = `${achievedKm.toFixed(1)} <span class="text-[10px] font-normal text-slate-400">KM</span>`;
 
@@ -430,10 +511,10 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         sessionContainer.innerHTML = '<p class="text-xs text-slate-400 py-2">Tidak ada jadwal lari dari JSON hari ini.</p>';
       }
 
-      updateCharts(plan, runsForCharts);
+      updateWeeklyChart(plan, runsForCharts);
     }
 
-    function updateCharts(plan, sortedRuns) {
+    function updateWeeklyChart(plan, sortedRuns) {
       const labelsWk = plan.weeks.map(w => `W${w.week}`);
       const dataTargetWk = plan.weeks.map(w => w.targetKm);
       const dataActualWk = plan.weeks.map(w => {
@@ -456,30 +537,6 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         ]},
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
           scales: { x: { grid: { display: false }, ticks: { color: '#94A3B8', font:{size:10} } }, y: { grid: { color: '#334155' }, ticks: { color: '#94A3B8', font:{size:10} } } } }
-      });
-
-      const last5 = sortedRuns.slice(-5);
-      const paceLabels = last5.map(r => {
-         const d = new Date(r.date); return `${d.getDate()}/${d.getMonth()+1}`;
-      });
-      const paceData = last5.map(r => {
-        const s = parsePaceToSeconds(r.s_pace || r.x_pace);
-        return s > 0 ? (s/60).toFixed(2) : null; 
-      });
-
-      if(paceChartInstance) paceChartInstance.destroy();
-      const ctxP = document.getElementById('paceChart').getContext('2d');
-      paceChartInstance = new Chart(ctxP, {
-        type: 'line',
-        data: { labels: paceLabels.length ? paceLabels : ['-','-','-'], datasets: [{ label: 'Pace (Min/KM)', data: paceData, borderColor: '#FF5500', backgroundColor: 'rgba(255, 85, 0, 0.1)', fill: true, tension: 0.3, pointRadius: 4 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-          scales: { 
-            x: { grid: { display: false }, ticks: { color: '#94A3B8', font:{size:10} } }, 
-            y: { grid: { color: '#334155' }, reverse: true, ticks: { color: '#94A3B8', font:{size:10}, callback: val => {
-              const m=Math.floor(val); const s=Math.round((val-m)*60); return `${m}:${String(s).padStart(2,'0')}`;
-            }}} 
-          }
-        }
       });
     }
 
@@ -533,8 +590,8 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         else if (pct >= 50) badge = `<span class="px-2 py-0.5 rounded-md text-[9px] font-bold bg-amber-400 text-slate-900">SEBAGIAN</span>`;
 
         container.innerHTML += `
-          <div class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden shadow-sm">
-            <div class="p-3 bg-slate-900/50 flex justify-between items-center border-b border-slate-700">
+          <div class="bg-slate-900/60 border border-slate-700 rounded-xl overflow-hidden shadow-sm mb-3">
+            <div class="p-3 bg-slate-900 flex justify-between items-center border-b border-slate-700">
               <h4 class="font-bold text-sm text-white">Minggu ${week.week}</h4>
               <div class="flex items-center gap-2">
                 <span class="text-[10px] font-bold text-slate-300">${achievedKm.toFixed(1)} / ${week.targetKm} km</span>
@@ -552,7 +609,7 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       document.getElementById('history-count').innerText = `${appData.runs.length} Sesi`;
       
       if(appData.runs.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4 bg-slate-800 rounded-xl border border-slate-700">Belum ada sesi lari yang tersimpan.</p>`;
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4 bg-slate-900 rounded-xl border border-slate-700">Belum ada sesi lari yang tersimpan.</p>`;
         return;
       }
 
@@ -565,13 +622,13 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         const notes = run.notes ? `• ${run.notes}` : '';
         
         container.innerHTML += `
-          <div class="bg-slate-800 border border-slate-700 rounded-xl p-3 flex justify-between items-center relative overflow-hidden group">
+          <div class="bg-slate-900/60 border border-slate-700 rounded-xl p-3 flex justify-between items-center relative overflow-hidden group">
             <button onclick="deleteRun('${run.date}')" class="absolute right-0 top-0 bottom-0 bg-red-600 w-12 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition"><i class="fa-solid fa-trash"></i></button>
             <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-brand-orange text-xs"><i class="fa-solid fa-shoe-prints"></i></div>
+              <div class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-brand-orange text-xs"><i class="fa-solid fa-shoe-prints"></i></div>
               <div>
                 <p class="text-[10px] font-bold text-brand-lime">${run.date}</p>
-                <p class="text-xs font-bold text-white mt-0.5">RPE: ${run.rpe || '-'}/10 <span class="text-[10px] font-normal text-slate-400 truncate max-w-[150px] inline-block align-bottom">${notes}</span></p>
+                <p class="text-xs font-bold text-white mt-0.5">RPE: ${run.rpe || '-'}/10 <span class="text-[10px] font-normal text-slate-400 truncate max-w-[140px] inline-block align-bottom">${notes}</span></p>
               </div>
             </div>
             <div class="text-right mr-2 group-hover:mr-12 transition-all">
@@ -608,7 +665,7 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
       const rpe = document.getElementById('log-rpe').value;
       const notes = document.getElementById('log-notes').value;
 
-      if (!rpe) { alert("RPE (Rating of Perceived Exertion) wajib diisi!"); return; }
+      if (!rpe) { alert("RPE wajib diisi!"); return; }
 
       appData.runs = appData.runs.filter(r => r.date !== date);
       appData.runs.push({ date, x_dist, x_pace, x_dur, x_avghr, x_maxhr, s_dist, s_pace, s_dur, rpe, notes });
@@ -634,10 +691,10 @@ Notes: ${run.notes || '-'}`;
 
     function copyReport() {
       const text = document.getElementById('report-preview').innerText;
-      navigator.clipboard.writeText(text).then(() => { alert("Laporan berhasil disalin! Tempel di ChatGPT."); });
+      navigator.clipboard.writeText(text).then(() => { alert("Laporan disalin!"); });
     }
 
-    function copyPrompt() { navigator.clipboard.writeText(PROMPT_TEMPLATE).then(() => { alert("Prompt berhasil disalin!"); }); }
+    function copyPrompt() { navigator.clipboard.writeText(PROMPT_TEMPLATE).then(() => { alert("Prompt disalin!"); }); }
     function copyHistoryPrompt() { navigator.clipboard.writeText(HISTORY_PROMPT).then(() => { alert("Prompt Riwayat disalin!"); }); }
     
     function savePlanJSON() {
@@ -672,7 +729,7 @@ Notes: ${run.notes || '-'}`;
     
     function clearData() {
       if(confirm("Hapus semua data log & program?")) {
-        appData = { plan: null, runs: [] }; saveData();
+        appData = { plan: null, runs: [], runnerName: 'Runner', theme: 'obsidian' }; saveData();
         document.getElementById('json-input').value = ''; 
         document.getElementById('json-history-input').value = '';
         alert("Data dihapus.");
