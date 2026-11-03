@@ -14,15 +14,18 @@ self.addEventListener("fetch", (e) => {
 });
 
 // ---- Pengingat latihan H-1 ----
+const sigOf = (s) => [s.title, s.km, s.pace, s.zone, s.note].join("|");
 function due(data, now) {
   if (!data || !data.on) return null;
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   if (now.getHours() < data.hour) return null;
   const tm = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-  if (data.last === tm) return null;
   const s = (data.sessions || []).find((x) => x.date === tm && x.type !== "rest");
-  return s ? { s, tm } : null;
+  if (!s) return null;
+  const sig = sigOf(s);
+  if (data.last === tm && (data.lastSig === undefined || data.lastSig === sig)) return null;
+  return { s, tm, sig, changed: data.last === tm };
 }
 async function readData() {
   const c = await caches.open(DATA);
@@ -40,8 +43,9 @@ async function remind() {
   const s = x.s;
   const body = [s.km ? `${s.km} km` : "", s.pace ? `pace ${s.pace}/km` : "", s.zone || ""].filter(Boolean).join(" • ") + (s.note ? "\n" + s.note : "");
   try {
-    await self.registration.showNotification("Besok: " + s.title, { body, icon: "icon-192.png", badge: "icon-192.png", tag: "ponproj-" + x.tm, data: { url: "./" } });
+    await self.registration.showNotification((x.changed ? "Diubah, besok: " : "Besok: ") + s.title, { body, icon: "icon-192.png", badge: "icon-192.png", tag: "ponproj-" + x.tm, renotify: true, data: { url: "./" } });
     d.last = x.tm;
+    d.lastSig = x.sig;
     await writeData(d);
   } catch (err) {}
 }
