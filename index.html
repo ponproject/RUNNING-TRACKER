@@ -284,6 +284,24 @@
       </div>
 
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
+        <h3 class="text-brand-lime font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-bell"></i> Pengingat Latihan (H-1)</h3>
+        <div class="flex items-center justify-between gap-3">
+          <div><p class="text-xs font-bold text-ink">Ingatkan sehari sebelumnya</p><p class="text-[11px] text-slate-400">Notifikasi berisi jadwal latihan besok</p></div>
+          <button type="button" id="rem-toggle" onclick="toggleReminder()" role="switch" aria-checked="false" aria-label="Aktifkan pengingat latihan" class="w-12 h-7 rounded-full bg-slate-700 relative transition flex-none"><span id="rem-knob" class="absolute top-0.5 w-6 h-6 rounded-full bg-white transition-all" style="left:2px"></span></button>
+        </div>
+        <div class="flex items-center justify-between">
+          <label for="rem-hour" class="text-[11px] text-slate-400 font-bold uppercase">Jam pengingat</label>
+          <select id="rem-hour" onchange="setReminderHour(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-ink text-xs"></select>
+        </div>
+        <p id="rem-status" class="text-[11px] text-slate-400"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="testNotification()" class="bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2 rounded-xl transition text-xs">TES NOTIFIKASI</button>
+          <button onclick="downloadICS()" class="bg-brand-orange hover:brightness-110 text-onp font-bold py-2 rounded-xl transition text-xs">UNDUH KALENDER (.ics)</button>
+        </div>
+        <p class="text-[10px] text-slate-500 leading-relaxed">Notifikasi dari app muncul saat app dibuka setelah jam pengingat, dan di Android kadang juga di latar belakang. Untuk pengingat yang pasti tepat waktu di HP, unduh kalender lalu buka file .ics dengan aplikasi Kalender HP-mu.</p>
+      </div>
+
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
         <h3 class="text-brand-orange font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-wand-magic-sparkles"></i> Rencana Program Baru</h3>
         <button onclick="copyPrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT PROGRAM</button>
         <textarea id="json-input" rows="3" placeholder='{"race": "Target HM", ...}' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-brand-lime text-[10px] font-mono focus:border-brand-lime focus:outline-none"></textarea>
@@ -363,6 +381,7 @@
         runs: Array.isArray(d.runs) ? d.runs : [],
         runnerName: d.runnerName || 'Runner',
         theme: THEMES[d.theme] ? d.theme : 'obsidian',
+        reminder: { on: !!(d.reminder && d.reminder.on), hour: d.reminder && Number.isInteger(d.reminder.hour) && d.reminder.hour >= 0 && d.reminder.hour <= 23 ? d.reminder.hour : 19 },
         accent: acc
       };
       o.runs.forEach((r) => { if (!r.id) r.id = uid(); });
@@ -492,7 +511,7 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
 
     // ---------- Simpan & render ----------
     function persist() { try { localStorage.setItem(DB_KEY, JSON.stringify(appData)); } catch (e) {} }
-    function saveData() { persist(); refreshUI(); }
+    function saveData() { persist(); refreshUI(); remSync().catch(() => {}); }
     function refreshUI() {
       try {
         renderGreeting();
@@ -500,6 +519,7 @@ Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
         renderProgram();
         renderHistory();
         renderThemePicker();
+        renderReminderUI();
       } catch (e) { console.error('Kesalahan Rendering UI:', e); }
     }
     function fillPlanBox() {
@@ -839,6 +859,131 @@ Notes: ${run.notes || '-'}`;
       alert('Data dihapus.');
     }
 
+    // ---------- Pengingat latihan (H-1) ----------
+    const REM_CACHE = 'ponproj-data', REM_KEY = 'reminder.json';
+    async function remRead() {
+      try { const c = await caches.open(REM_CACHE); const r = await c.match(REM_KEY); return r ? await r.json() : null; } catch (e) { return null; }
+    }
+    async function remSync() {
+      if (!('caches' in window)) return;
+      const old = await remRead();
+      const sessions = [];
+      const plan = appData.plan;
+      if (plan && Array.isArray(plan.weeks)) {
+        const today = localISO(todayLocal());
+        plan.weeks.forEach((w) => (w.sessions || []).forEach((s) => {
+          const date = getDateForSession(plan.startDate, w.week, s.day);
+          if (date >= today) sessions.push({ date, title: s.title || 'Latihan', type: s.type || (s.km ? 'easy' : 'rest'), km: s.km || 0, pace: cl(s.pace), zone: cl(s.zone), note: cl(s.note) });
+        }));
+      }
+      const data = { on: !!appData.reminder.on, hour: appData.reminder.hour, sessions, last: old && old.last ? old.last : '' };
+      const c = await caches.open(REM_CACHE);
+      await c.put(REM_KEY, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } }));
+    }
+    async function swReg() {
+      if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return null;
+      try { return await navigator.serviceWorker.ready; } catch (e) { return null; }
+    }
+    async function remCheck() {
+      if (!appData.reminder.on || !('Notification' in window) || Notification.permission !== 'granted') return;
+      await remSync();
+      const reg = await swReg();
+      if (reg && reg.active) reg.active.postMessage('check-reminder');
+    }
+    function remInit() {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') remCheck(); });
+      remCheck();
+    }
+    async function remPeriodic(on) {
+      try {
+        const reg = await swReg();
+        if (!reg || !('periodicSync' in reg)) return;
+        if (on) {
+          const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+          if (st.state === 'granted') await reg.periodicSync.register('ponproj-reminder', { minInterval: 6 * 3600 * 1000 });
+        } else await reg.periodicSync.unregister('ponproj-reminder');
+      } catch (e) {}
+    }
+    async function toggleReminder() {
+      if (appData.reminder.on) {
+        appData.reminder.on = false; persist(); await remSync(); remPeriodic(false); renderReminderUI(); return;
+      }
+      if (!('Notification' in window)) { alert('Browser ini belum mendukung notifikasi. Pakai tombol Unduh Kalender di bawah.'); return; }
+      let perm = Notification.permission;
+      if (perm === 'default') perm = await Notification.requestPermission();
+      if (perm !== 'granted') { alert('Izin notifikasi belum diberikan. Aktifkan lewat pengaturan browser atau HP, atau pakai Unduh Kalender.'); renderReminderUI(); return; }
+      appData.reminder.on = true; persist(); await remSync(); remPeriodic(true); renderReminderUI(); remCheck();
+    }
+    function setReminderHour(v) { appData.reminder.hour = parseInt(v, 10); persist(); remSync().catch(() => {}); renderReminderUI(); }
+    async function testNotification() {
+      if (!('Notification' in window)) { alert('Browser ini belum mendukung notifikasi.'); return; }
+      let perm = Notification.permission;
+      if (perm === 'default') perm = await Notification.requestPermission();
+      renderReminderUI();
+      if (perm !== 'granted') { alert('Izin notifikasi belum diberikan.'); return; }
+      const reg = await swReg();
+      if (!reg) { alert('Notifikasi butuh app dibuka lewat alamat https (alamat Vercel), bukan file lokal.'); return; }
+      try { await reg.showNotification('Tes pengingat PONPROJ', { body: 'Kalau ini muncul, notifikasi aktif di HP-mu.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'ponproj-test' }); }
+      catch (e) { alert('Gagal menampilkan notifikasi.'); }
+    }
+    function renderReminderUI() {
+      const on = !!appData.reminder.on;
+      const t = document.getElementById('rem-toggle');
+      t.setAttribute('aria-checked', String(on));
+      t.style.background = on ? 'rgb(var(--p))' : '';
+      document.getElementById('rem-knob').style.left = on ? '22px' : '2px';
+      const sel = document.getElementById('rem-hour');
+      if (!sel.options.length) sel.innerHTML = Array.from({ length: 17 }, (_, i) => i + 6).map((h) => `<option value="${h}">${String(h).padStart(2, '0')}:00</option>`).join('');
+      sel.value = String(appData.reminder.hour);
+      const perm = 'Notification' in window ? Notification.permission : 'tidak didukung';
+      const label = { granted: 'diizinkan', denied: 'ditolak', default: 'belum diminta' }[perm] || perm;
+      document.getElementById('rem-status').textContent = `Izin notifikasi: ${label}. ` + (on ? `Pengingat aktif: tiap hari setelah jam ${String(appData.reminder.hour).padStart(2, '0')}:00 untuk latihan besok.` : 'Pengingat belum aktif.');
+    }
+
+    // ---------- Ekspor kalender (.ics) ----------
+    const icsFold = (l) => { const out = []; while (l.length > 70) { out.push(l.slice(0, 70)); l = ' ' + l.slice(70); } out.push(l); return out.join('\r\n'); };
+    const icsEsc = (t) => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    function buildICS() {
+      const plan = appData.plan;
+      if (!plan || !Array.isArray(plan.weeks)) return null;
+      const pad = (n) => String(n).padStart(2, '0');
+      const fmt = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+      const now = new Date();
+      const stamp = now.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PONPROJ RUNNING//ID', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:PONPROJ RUNNING'];
+      let n = 0;
+      plan.weeks.forEach((w) => (w.sessions || []).forEach((s) => {
+        const type = s.type || (s.km ? 'easy' : 'rest');
+        if (type === 'rest') return;
+        const start = parseLocal(getDateForSession(plan.startDate, w.week, s.day));
+        start.setDate(start.getDate() - 1);
+        start.setHours(appData.reminder.hour, 0, 0, 0);
+        if (start < now) return;
+        const end = new Date(start.getTime() + 15 * 60000);
+        const desc = [`Latihan: ${s.title || type}`, s.km ? `Jarak: ${s.km} km` : '', cl(s.pace) ? `Pace: ${cl(s.pace)}/km` : '', cl(s.zone) ? `Zona: ${cl(s.zone)}` : '', cl(s.note) ? `Catatan: ${cl(s.note)}` : ''].filter(Boolean).join('\n');
+        [
+          'BEGIN:VEVENT', `UID:ponproj-w${w.week}-d${s.day}@ponproj-running`, `DTSTAMP:${stamp}`,
+          `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
+          `SUMMARY:${icsEsc(`Besok: ${s.title || 'Latihan'}${s.km ? ' ' + s.km + ' km' : ''}`)}`,
+          `DESCRIPTION:${icsEsc(desc)}`,
+          'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Pengingat latihan besok', 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT'
+        ].forEach((l) => L.push(icsFold(l)));
+        n++;
+      }));
+      L.push('END:VCALENDAR');
+      return n ? { text: L.join('\r\n'), count: n } : null;
+    }
+    function downloadICS() {
+      const r = buildICS();
+      if (!r) { alert('Belum ada sesi latihan mendatang untuk dijadikan pengingat. Simpan rencana yang berisi sessions dulu.'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([r.text], { type: 'text/calendar;charset=utf-8' }));
+      a.download = 'ponproj-pengingat-latihan.ics';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      alert(`${r.count} pengingat disiapkan (jam ${String(appData.reminder.hour).padStart(2, '0')}:00, sehari sebelum latihan). Buka file .ics yang terunduh dengan aplikasi Kalender.`);
+    }
+
     // ---------- Mulai ----------
     window.onload = () => {
       document.getElementById('log-date').value = localISO(new Date());
@@ -850,7 +995,7 @@ Notes: ${run.notes || '-'}`;
       tl.addEventListener('input', updateLivePreview);
       tl.addEventListener('change', updateLivePreview);
       showReport('');
-      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { navigator.serviceWorker.register('sw.js').catch(() => {}); remInit(); }
     };
   </script>
 </body>
