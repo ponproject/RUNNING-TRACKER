@@ -203,6 +203,17 @@
           </select>
         </div>
         <div>
+          <label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase">Zona (realisasi, opsional)</label>
+          <select id="log-zone" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-ink text-sm focus:border-brand-orange">
+            <option value="">Pilih zona...</option>
+            <option value="Zona 1">Zona 1</option>
+            <option value="Zona 2">Zona 2</option>
+            <option value="Zona 3">Zona 3</option>
+            <option value="Zona 4">Zona 4</option>
+            <option value="Zona 5">Zona 5</option>
+          </select>
+        </div>
+        <div>
           <label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase">Notes / Kondisi Fisik</label>
           <div class="flex gap-1.5 mb-2 flex-wrap">
             <button type="button" class="px-2 py-1 text-[10px] bg-slate-700 hover:bg-slate-600 rounded-md text-slate-200 transition border border-slate-600" onclick="addNote('Lutut kiri aman')">Lutut kiri aman</button>
@@ -591,26 +602,9 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
 
       const todayStr = localISO(todayLocal());
       const ses = (wk.sessions || []).find((s) => getDateForSession(plan.startDate, wkNum, s.day) === todayStr);
-      const box = document.getElementById('dash-today-session');
-      if (ses) {
-        const done = appData.runs.some((r) => r.date === todayStr);
-        const rest = ses.type === 'rest';
-        const zone = cl(ses.zone), note = cl(ses.note), pace = cl(ses.pace);
-        box.innerHTML = `
-          <div class="flex justify-between items-center mb-1 border-b border-slate-700/50 pb-2">
-            <span class="text-xs font-bold text-brand-orange uppercase"><i class="fa-solid fa-calendar-day"></i> ${esc(ses.type)}</span>
-            ${done ? '<span class="text-[9px] bg-brand-lime text-ons font-bold px-2 py-0.5 rounded ml-2">SELESAI</span>' : ''}
-          </div>
-          <h4 class="text-base font-black text-ink mt-1">${esc(ses.title)}</h4>
-          ${rest ? '' : `<div class="flex justify-center gap-4 mt-1 mb-2 text-ink font-bold text-sm">
-            <div><i class="fa-solid fa-route text-slate-500 mr-1"></i> ${esc(ses.km)} km</div>
-            <div><i class="fa-solid fa-stopwatch text-slate-500 mr-1"></i> ${esc(pace || '-')}</div>
-          </div>`}
-          ${zone ? `<span class="inline-block text-[10px] text-brand-lime border border-slate-700 rounded-full px-2 py-0.5 mb-1.5">${esc(zone)}</span>` : ''}
-          <p class="text-[10px] text-slate-400 bg-slate-800/80 p-1.5 rounded-lg border border-slate-700">${esc(note || 'Tidak ada catatan khusus')}</p>`;
-      } else {
-        box.innerHTML = '<p class="text-xs text-slate-400 py-2">Tidak ada jadwal lari dari JSON hari ini.</p>';
-      }
+      const todays = appData.runs.filter((r) => r.date === todayStr);
+      document.getElementById('dash-week-label').innerText = `Minggu Ke-${wkNum} • ${todayLocal().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })}`;
+      document.getElementById('dash-today-session').innerHTML = todayCardHTML(ses, todays.length ? summarizeRuns(todays) : null);
       updateWeeklyChart(plan);
     }
 
@@ -633,6 +627,147 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       });
     }
 
+    // ---------- Jadwal vs realisasi ----------
+    function fmtKm(n) { return String(+Number(n).toFixed(2)); }
+    function parseDurSec(s) {
+      if (!s) return 0;
+      const a = String(s).trim().split(':').map(Number);
+      if (a.length < 2 || a.length > 3 || a.some((v) => !Number.isFinite(v))) return 0;
+      return a.reduce((t, v) => t * 60 + v, 0);
+    }
+    function fmtDurSec(sec) {
+      const t = Math.round(sec), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+      return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+    }
+    function weekdayLabel(date) { return parseLocal(date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }); }
+    function planSessionOn(date) {
+      const plan = appData.plan;
+      if (!plan || !Array.isArray(plan.weeks)) return null;
+      for (const w of plan.weeks) for (const s of (w.sessions || [])) if (getDateForSession(plan.startDate, w.week, s.day) === date) return { s, week: w.week };
+      return null;
+    }
+    function summarizeRuns(rs) {
+      const km = rs.reduce((a, r) => a + runDist(r), 0);
+      let paceStr = '';
+      if (rs.length === 1) paceStr = cl(rs[0].s_pace || rs[0].x_pace);
+      else {
+        let w = 0, sum = 0;
+        rs.forEach((r) => { const p = parsePaceToSeconds(r.s_pace || r.x_pace), d = runDist(r); if (p > 0 && d > 0) { sum += p * d; w += d; } });
+        if (w > 0) paceStr = formatSecondsToPace(sum / w);
+      }
+      const durs = rs.map((r) => parseDurSec(r.s_dur || r.x_dur));
+      const dur = durs.every((v) => v > 0) ? durs.reduce((a, b) => a + b, 0) : 0;
+      const hrs = rs.map((r) => parseInt(r.x_avghr)).filter((v) => v > 0);
+      const rpes = rs.map((r) => parseInt(r.rpe)).filter((v) => v > 0);
+      return {
+        km, paceStr, dur, count: rs.length,
+        hr: hrs.length ? Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length) : 0,
+        rpe: rpes.length ? Math.round(rpes.reduce((a, b) => a + b, 0) / rpes.length) : 0,
+        zone: [...new Set(rs.map((r) => cl(r.zone)).filter(Boolean))].join(' / ')
+      };
+    }
+    function isDoneVs(s, real) { return s.km > 0 ? real.km >= s.km * 0.8 : real.km > 0; }
+
+    function todayCardHTML(ses, real) {
+      if (!ses && !real) return '<p class="text-xs text-slate-400 py-2">Tidak ada jadwal lari dari JSON hari ini.</p>';
+      const rest = !!ses && ses.type === 'rest';
+      const planned = !!ses && !rest;
+      const pl = {
+        km: rest ? 'Rest' : planned && ses.km ? `${fmtKm(ses.km)} km` : '-',
+        pace: ses && cl(ses.pace) ? cl(ses.pace) + '/km' : '-',
+        zone: ses && cl(ses.zone) ? cl(ses.zone) : '-'
+      };
+      let badge = '';
+      if (real && planned) badge = isDoneVs(ses, real)
+        ? '<span class="text-[9px] bg-brand-lime text-ons font-bold px-2 py-0.5 rounded ml-2">SELESAI</span>'
+        : '<span class="text-[9px] bg-amber-400 text-black font-bold px-2 py-0.5 rounded ml-2">SEBAGIAN</span>';
+      else if (real) badge = '<span class="text-[9px] bg-pink-500 text-white font-bold px-2 py-0.5 rounded ml-2">DI LUAR RENCANA</span>';
+      else if (planned) badge = '<span class="text-[9px] border border-slate-600 text-slate-300 font-bold px-2 py-0.5 rounded ml-2">BELUM LARI</span>';
+      const rv = real ? { km: `${fmtKm(real.km)} km`, pace: real.paceStr ? real.paceStr + '/km' : '-', zone: real.zone || '-' } : null;
+      let delta = '';
+      if (real && planned && ses.km > 0) {
+        const d = real.km - ses.km, ok = Math.abs(d) <= ses.km * 0.1;
+        delta = ` <span class="text-[10px] font-bold ${ok ? 'text-brand-lime' : 'text-orange-400'}">${d >= 0 ? '+' : ''}${fmtKm(d)}</span>`;
+      }
+      const left = (v) => `<span class="text-sm font-bold text-slate-300">${esc(v)}</span>`;
+      const right = (v, extra) => `<span>${rv ? `<span class="text-base font-black text-ink">${esc(v)}</span>${extra || ''}` : '<span class="text-sm text-slate-500">-</span>'}</span>`;
+      const label = (t) => `<span class="text-[10px] text-slate-500">${t}</span>`;
+      const table = (planned || real) ? `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 14px;align-items:baseline;text-align:left;padding:0 4px">
+          <span></span><span class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Jadwal</span><span class="text-[9px] font-bold uppercase tracking-wider text-brand-lime">Realisasi</span>
+          ${label('Jarak')}${left(pl.km)}${right(rv && rv.km, delta)}
+          ${label('Pace')}${left(pl.pace)}${right(rv && rv.pace)}
+          ${label('Zona')}${left(pl.zone)}${right(rv && rv.zone)}</div>` : '';
+      const footer = real ? [real.dur ? `Durasi ${fmtDurSec(real.dur)}` : '', real.hr ? `Avg HR ${real.hr} bpm` : '', real.rpe ? `RPE ${real.rpe}/10` : '', real.count > 1 ? `${real.count} lari` : ''].filter(Boolean).join(' • ') : '';
+      const note = ses ? cl(ses.note) : '';
+      return `
+        <div class="flex justify-between items-center mb-1 border-b border-slate-700/50 pb-2">
+          <span class="text-xs font-bold text-brand-orange uppercase"><i class="fa-solid fa-calendar-day"></i> ${esc(ses ? ses.type : 'lari')}</span>${badge}
+        </div>
+        <h4 class="text-base font-black text-ink mt-1 mb-2">${esc(ses ? ses.title : 'Lari di luar jadwal')}</h4>
+        ${rest && !real ? '<p class="text-xs text-slate-400 py-1">Hari istirahat. Kalau tetap lari, catat di tab Catat.</p>' : ''}
+        ${table}
+        ${footer ? `<p class="text-[10px] text-slate-400 mt-2">${esc(footer)}</p>` : ''}
+        ${note ? `<p class="text-[10px] text-slate-400 bg-slate-800/80 p-1.5 rounded-lg border border-slate-700 mt-2">${esc(note)}</p>` : ''}`;
+    }
+
+    function runDetailHTML(run) {
+      return `<div class="space-y-1.5">
+        <div class="flex justify-between items-center text-brand-lime font-bold text-[10px]">
+          <span><i class="fa-solid fa-circle-info"></i> Laporan Detail (${esc(run.date)}):</span>
+          <button onclick="editRunById('${esc(run.id)}')" class="bg-brand-orange text-onp px-2 py-0.5 rounded text-[9px] transition hover:brightness-110"><i class="fa-solid fa-pen-to-square"></i> Revisi Data</button>
+        </div>
+        <div>• Distance: <span class="text-ink">${esc(run.x_dist || '-')} km</span> (Xiaomi) - <span class="text-ink">${esc(run.s_dist || '-')} km</span> (Strava)</div>
+        <div>• Pace: <span class="text-ink">${esc(run.x_pace || '-')}</span> (Xiaomi) - <span class="text-ink">${esc(run.s_pace || '-')}</span> (Strava)</div>
+        <div>• Duration: <span class="text-ink">${esc(run.x_dur || '-')}</span> (Xiaomi) - <span class="text-ink">${esc(run.s_dur || '-')}</span> (Strava)</div>
+        <div>• Avg HR: <span class="text-ink">${esc(run.x_avghr || '-')} bpm</span> | Max HR: <span class="text-ink">${esc(run.x_maxhr || '-')} bpm</span></div>
+        <div>• RPE: <span class="text-ink">${esc(run.rpe || '-')}/10</span> | Zona: <span class="text-ink">${esc(run.zone || '-')}</span></div>
+        <div>• Notes: <span class="text-ink">${esc(run.notes || '-')}</span></div>
+      </div>`;
+    }
+    const detailBox = (did, runs) => `<div id="${did}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-3 bg-slate-950/40 p-3 rounded-lg font-mono">${runs.map((r) => runDetailHTML(r)).join('')}</div>`;
+
+    function sessionRow(plan, week, s) {
+      const dDate = getDateForSession(plan.startDate, week.week, s.day);
+      const runsOn = appData.runs.filter((r) => r.date === dDate);
+      const has = runsOn.length > 0, rest = s.type === 'rest';
+      const real = has ? summarizeRuns(runsOn) : null;
+      const done = has && !rest && isDoneVs(s, real), partial = has && !rest && !done, extra = has && rest;
+      const did = `detail-${week.week}-${s.day}`;
+      const icon = done ? '<div class="w-5 h-5 rounded bg-brand-lime flex items-center justify-center text-ons text-[10px]"><i class="fa-solid fa-check"></i></div>'
+        : partial ? '<div class="w-5 h-5 rounded bg-amber-400 flex items-center justify-center text-black text-[10px]"><i class="fa-solid fa-minus"></i></div>'
+        : extra ? '<div class="w-5 h-5 rounded bg-pink-500 flex items-center justify-center text-white text-[10px]"><i class="fa-solid fa-bolt"></i></div>'
+        : `<div class="w-5 h-5 rounded bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-400 text-[9px] font-bold">${esc(s.day)}</div>`;
+      let right;
+      if (has) {
+        const d = real.km - s.km;
+        const sub = extra ? 'lari di luar rencana' : s.km > 0 ? `rencana ${fmtKm(s.km)} km (${d >= 0 ? '+' : ''}${fmtKm(d)})${partial ? ' • sebagian' : ''}` : 'selesai';
+        right = `<p class="text-sm font-black text-brand-lime">${fmtKm(real.km)} km</p><p class="text-[9px] ${extra ? 'text-pink-400' : 'text-slate-400'}">${esc(sub)}</p>`;
+      } else right = `<p class="text-[10px] text-slate-400 font-medium">${esc(cl(s.pace) || '-')}</p>`;
+      const head = has ? `class="flex justify-between items-center cursor-pointer hover:bg-slate-800/60 transition rounded-lg p-1 -mx-1" onclick="toggleSessionDetail('${did}')"` : 'class="flex justify-between items-center"';
+      return `<div class="py-2.5 border-b border-slate-700/50 last:border-0">
+        <div ${head}>
+          <div class="flex items-center gap-3">${icon}<div>
+            <p class="text-xs font-bold ${done ? 'text-slate-500 line-through' : 'text-ink'}">${esc(s.title)} ${has ? '<i class="fa-solid fa-chevron-down text-[9px] text-brand-lime ml-1"></i>' : ''}</p>
+            <p class="text-[9px] ${rest ? 'text-slate-500' : 'text-brand-orange'} font-bold uppercase tracking-wider">${esc(s.type)} • ${s.km > 0 ? esc(s.km) + 'km' : ''}${extra ? ' <span class="text-pink-400">• lari di luar rencana</span>' : ''}</p>
+          </div></div>
+          <div class="text-right">${right}</div>
+        </div>
+        ${has ? detailBox(did, runsOn) : ''}
+      </div>`;
+    }
+    function extraRow(week, date) {
+      const rs = appData.runs.filter((r) => r.date === date), real = summarizeRuns(rs);
+      const did = `detail-x-${week.week}-${date}`;
+      return `<div class="py-2.5 border-b border-slate-700/50 last:border-0">
+        <div class="flex justify-between items-center cursor-pointer hover:bg-slate-800/60 transition rounded-lg p-1 -mx-1" onclick="toggleSessionDetail('${did}')">
+          <div class="flex items-center gap-3"><div class="w-5 h-5 rounded bg-pink-500 flex items-center justify-center text-white text-[10px]"><i class="fa-solid fa-bolt"></i></div>
+            <div><p class="text-xs font-bold text-ink">Lari di luar jadwal <i class="fa-solid fa-chevron-down text-[9px] text-brand-lime ml-1"></i></p><p class="text-[9px] text-pink-400 font-bold uppercase tracking-wider">${esc(weekdayLabel(date))}</p></div></div>
+          <div class="text-right"><p class="text-sm font-black text-brand-lime">${fmtKm(real.km)} km</p><p class="text-[9px] text-slate-400">tidak ada di rencana</p></div>
+        </div>
+        ${detailBox(did, rs)}
+      </div>`;
+    }
+
     function renderProgram() {
       const c = document.getElementById('program-list');
       const plan = appData.plan;
@@ -644,49 +779,12 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       c.innerHTML = plan.weeks.map((week) => {
         const st = weekStats(plan, week.week);
         const sessions = week.sessions || [];
-        const rows = sessions.map((s) => {
-          const dDate = getDateForSession(plan.startDate, week.week, s.day);
-          const runsOn = appData.runs.filter((r) => r.date === dDate);
-          const isDone = runsOn.length > 0;
-          const typeColor = s.type === 'rest' ? 'text-slate-500' : 'text-brand-orange';
-          const titleClass = isDone ? 'text-slate-500 line-through' : 'text-ink';
-          const icon = isDone
-            ? '<div class="w-5 h-5 rounded bg-brand-lime flex items-center justify-center text-ons text-[10px]"><i class="fa-solid fa-check"></i></div>'
-            : `<div class="w-5 h-5 rounded bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-400 text-[9px] font-bold">${esc(s.day)}</div>`;
-          const did = `detail-${week.week}-${s.day}`;
-          let detail = '';
-          if (isDone) {
-            detail = `<div id="${did}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-3 bg-slate-950/40 p-3 rounded-lg font-mono">` + runsOn.map((run) => `
-              <div class="space-y-1.5">
-                <div class="flex justify-between items-center text-brand-lime font-bold text-[10px]">
-                  <span><i class="fa-solid fa-circle-info"></i> Laporan Detail (${esc(run.date)}):</span>
-                  <button onclick="editRunById('${esc(run.id)}')" class="bg-brand-orange text-onp px-2 py-0.5 rounded text-[9px] transition hover:brightness-110"><i class="fa-solid fa-pen-to-square"></i> Revisi Data</button>
-                </div>
-                <div>• Distance: <span class="text-ink">${esc(run.x_dist || '-')} km</span> (Xiaomi) - <span class="text-ink">${esc(run.s_dist || '-')} km</span> (Strava)</div>
-                <div>• Pace: <span class="text-ink">${esc(run.x_pace || '-')}</span> (Xiaomi) - <span class="text-ink">${esc(run.s_pace || '-')}</span> (Strava)</div>
-                <div>• Duration: <span class="text-ink">${esc(run.x_dur || '-')}</span> (Xiaomi) - <span class="text-ink">${esc(run.s_dur || '-')}</span> (Strava)</div>
-                <div>• Avg HR: <span class="text-ink">${esc(run.x_avghr || '-')} bpm</span> | Max HR: <span class="text-ink">${esc(run.x_maxhr || '-')} bpm</span></div>
-                <div>• RPE: <span class="text-ink">${esc(run.rpe || '-')}/10</span> | Notes: <span class="text-ink">${esc(run.notes || '-')}</span></div>
-              </div>`).join('') + '</div>';
-          }
-          const click = isDone ? `class="flex justify-between items-center cursor-pointer hover:bg-slate-800/60 transition rounded-lg p-1 -mx-1" onclick="toggleSessionDetail('${did}')"` : 'class="flex justify-between items-center"';
-          return `
-            <div class="py-2.5 border-b border-slate-700/50 last:border-0 ${isDone ? 'opacity-90' : ''}">
-              <div ${click}>
-                <div class="flex items-center gap-3">
-                  ${icon}
-                  <div>
-                    <p class="text-xs font-bold ${titleClass}">${esc(s.title)} ${isDone ? '<i class="fa-solid fa-chevron-down text-[9px] text-brand-lime ml-1"></i>' : ''}</p>
-                    <p class="text-[9px] ${typeColor} font-bold uppercase tracking-wider">${esc(s.type)} • ${s.km > 0 ? esc(s.km) + 'km' : ''}</p>
-                  </div>
-                </div>
-                <div class="text-right">${isDone ? '<p class="text-[10px] text-brand-lime font-bold">Done</p>' : `<p class="text-[10px] text-slate-400 font-medium">${esc(cl(s.pace) || '-')}</p>`}</div>
-              </div>
-              ${detail}
-            </div>`;
-        }).join('');
+        const covered = new Set(sessions.map((s) => getDateForSession(plan.startDate, week.week, s.day)));
+        const extras = st.dates.filter((d) => !covered.has(d) && appData.runs.some((r) => r.date === d));
+        const rows = sessions.map((s) => sessionRow(plan, week, s)).join('') + extras.map((d) => extraRow(week, d)).join('');
         const badge = week.week < cur ? '<span class="text-slate-400">Selesai</span>' : week.week === cur ? '<span class="text-pink-400 font-bold">Berjalan</span>' : '<span class="text-slate-400">Akan datang</span>';
         const focus = week.focus || week.note || '';
+        const lr = week.longRunKm ? `Long run ${st.longest.toFixed(1)} / ${esc(week.longRunKm)} km` : `Long run ${st.longest.toFixed(1)} km`;
         return `
           <div class="bg-slate-900/60 border border-slate-700 rounded-2xl overflow-hidden shadow-sm mb-4">
             <div class="p-3.5 bg-slate-900 flex justify-between items-center border-b border-slate-700">
@@ -695,14 +793,14 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
             </div>
             <div class="px-3.5 py-2.5 bg-slate-950/30 border-b border-slate-700/50 flex justify-between text-xs text-slate-300 font-medium">
               <span>${st.km.toFixed(1)} / ${esc(week.targetKm || 0)} km</span>
-              <span>Long run ${st.longest.toFixed(1)} / ${esc(week.longRunKm || 0)} km</span>
+              <span>${lr}</span>
               <span>Pace ${st.pace ? formatSecondsToPace(st.pace) : '-'}</span>
             </div>
             ${focus ? `<div class="px-3.5 py-2.5 border-b border-slate-700/50 text-xs text-slate-300 leading-relaxed">${esc(focus)}</div>` : ''}
             <div class="p-2 px-3.5">
               <details class="group">
                 <summary class="cursor-pointer text-xs font-bold text-pink-400 py-1.5 flex items-center gap-1.5 select-none">
-                  <i class="fa-solid fa-play text-[9px] transition-transform group-open:rotate-90"></i> Sesi minggu ini (${sessions.length})
+                  <i class="fa-solid fa-play text-[9px] transition-transform group-open:rotate-90"></i> Sesi minggu ini (${sessions.length}${extras.length ? ' + ' + extras.length + ' di luar jadwal' : ''})
                 </summary>
                 <div class="mt-2 space-y-1">${rows}</div>
               </details>
@@ -717,8 +815,13 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       if (!rs.length) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada lari tercatat.</p>'; return; }
       el.innerHTML = rs.map((r) => {
         const pace = cl(r.s_pace || r.x_pace);
+        const ps = planSessionOn(r.date);
+        const planned = ps && ps.s.type !== 'rest';
+        const off = !!appData.plan && !planned;
+        const tag = planned ? `Rencana ${esc(ps.s.title)}${ps.s.km ? ' ' + esc(ps.s.km) + ' km' : ''}` : (appData.plan ? 'Di luar rencana' : '');
         return `<div class="flex items-center justify-between py-2.5 border-b border-slate-700/50 last:border-0">
-          <div><p class="text-xs font-bold text-ink">${esc(r.date)}</p><p class="text-[10px] text-slate-400">${pace ? esc(pace) + '/km' : 'Pace belum diisi'}${r.rpe ? ' • RPE ' + esc(r.rpe) : ''}</p></div>
+          <div><p class="text-xs font-bold text-ink">${esc(r.date)}${tag ? ` <span class="text-[9px] font-bold ${off ? 'text-pink-400' : 'text-slate-400'}">• ${tag}</span>` : ''}</p>
+          <p class="text-[10px] text-slate-400">${pace ? esc(pace) + '/km' : 'Pace belum diisi'}${r.zone ? ' • ' + esc(r.zone) : ''}${r.rpe ? ' • RPE ' + esc(r.rpe) : ''}</p></div>
           <div class="flex items-center gap-3"><span class="text-sm font-black text-ink">${runDist(r).toFixed(2)} <span class="text-[10px] font-normal text-slate-400">KM</span></span>
           <button onclick="editRunById('${esc(r.id)}')" class="text-slate-400 hover:text-brand-orange p-1" aria-label="Revisi lari ${esc(r.date)}"><i class="fa-solid fa-pen-to-square"></i></button></div></div>`;
       }).join('');
@@ -727,7 +830,7 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
     function toggleSessionDetail(id) { const el = document.getElementById(id); if (el) el.classList.toggle('hidden'); }
 
     // ---------- Form lari ----------
-    const FIELDS = { 'log-x-dist': 'x_dist', 'log-x-pace': 'x_pace', 'log-x-dur': 'x_dur', 'log-x-avghr': 'x_avghr', 'log-x-maxhr': 'x_maxhr', 'log-s-dist': 's_dist', 'log-s-pace': 's_pace', 'log-s-dur': 's_dur', 'log-rpe': 'rpe', 'log-notes': 'notes' };
+    const FIELDS = { 'log-x-dist': 'x_dist', 'log-x-pace': 'x_pace', 'log-x-dur': 'x_dur', 'log-x-avghr': 'x_avghr', 'log-x-maxhr': 'x_maxhr', 'log-s-dist': 's_dist', 'log-s-pace': 's_pace', 'log-s-dur': 's_dur', 'log-rpe': 'rpe', 'log-zone': 'zone', 'log-notes': 'notes' };
     function resetForm() {
       Object.keys(FIELDS).forEach((id) => { document.getElementById(id).value = ''; });
       document.getElementById('log-date').value = localISO(new Date());
@@ -786,7 +889,7 @@ Distance: ${run.x_dist || '-'} km (Xiaomi) | ${run.s_dist || '-'} km (Strava)
 Pace: ${run.x_pace || '-'} (Xiaomi) | ${run.s_pace || '-'} (Strava)
 Duration: ${run.x_dur || '-'} (Xiaomi) | ${run.s_dur || '-'} (Strava)
 HR: Avg ${run.x_avghr || '-'} bpm, Max ${run.x_maxhr || '-'} bpm
-RPE: ${run.rpe ? run.rpe + ' / 10' : '-'}
+RPE: ${run.rpe ? run.rpe + ' / 10' : '-'}${run.zone ? '\nZone: ' + run.zone : ''}
 Notes: ${run.notes || '-'}`;
     }
     const PLACEHOLDER = 'Isi formulir di atas. Data lari akan muncul di sini dan siap disalin.';
