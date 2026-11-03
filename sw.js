@@ -1,4 +1,6 @@
 const C = "ponproj-v1";
+const DATA = "ponproj-data";
+
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(clients.claim()));
 self.addEventListener("fetch", (e) => {
@@ -9,4 +11,46 @@ self.addEventListener("fetch", (e) => {
       .then((res) => { const c = res.clone(); caches.open(C).then((x) => x.put(r, c)); return res; })
       .catch(() => caches.match(r))
   );
+});
+
+// ---- Pengingat latihan H-1 ----
+function due(data, now) {
+  if (!data || !data.on) return null;
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (now.getHours() < data.hour) return null;
+  const tm = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  if (data.last === tm) return null;
+  const s = (data.sessions || []).find((x) => x.date === tm && x.type !== "rest");
+  return s ? { s, tm } : null;
+}
+async function readData() {
+  const c = await caches.open(DATA);
+  const r = await c.match("reminder.json");
+  return r ? r.json() : null;
+}
+async function writeData(d) {
+  const c = await caches.open(DATA);
+  await c.put("reminder.json", new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json" } }));
+}
+async function remind() {
+  const d = await readData();
+  const x = due(d, new Date());
+  if (!x) return;
+  const s = x.s;
+  const body = [s.km ? `${s.km} km` : "", s.pace ? `pace ${s.pace}/km` : "", s.zone || ""].filter(Boolean).join(" • ") + (s.note ? "\n" + s.note : "");
+  try {
+    await self.registration.showNotification("Besok: " + s.title, { body, icon: "icon-192.png", badge: "icon-192.png", tag: "ponproj-" + x.tm, data: { url: "./" } });
+    d.last = x.tm;
+    await writeData(d);
+  } catch (err) {}
+}
+self.addEventListener("periodicsync", (e) => { if (e.tag === "ponproj-reminder") e.waitUntil(remind()); });
+self.addEventListener("message", (e) => { if (e.data === "check-reminder") e.waitUntil(remind()); });
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    for (const c of cs) { if ("focus" in c) return c.focus(); }
+    return clients.openWindow("./");
+  }));
 });
