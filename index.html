@@ -100,17 +100,10 @@
         </div>
       </div>
 
-      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-lg relative overflow-hidden">
-        <div class="absolute -right-4 -bottom-4 opacity-10 text-brand-orange text-6xl pointer-events-none"><i class="fa-solid fa-bolt"></i></div>
-        <div class="relative z-10 flex justify-between items-start mb-3">
-          <div>
-            <p class="text-[10px] text-brand-lime font-bold uppercase tracking-wider mb-1" id="dash-week-label">Minggu Ke-?</p>
-            <h2 class="text-base font-black text-ink">Latihan Hari Ini</h2>
-          </div>
-        </div>
-        <div id="dash-today-session" class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/50 text-slate-300 text-xs text-center backdrop-blur-sm">
-          Memuat jadwal hari ini...
-        </div>
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-brand-lime px-1" id="dash-week-label">Minggu Ke-?</p>
+        <h2 class="text-xl font-extrabold text-ink px-1 mt-0.5 mb-3">Latihan Hari Ini</h2>
+        <div id="dash-today-session" class="glass-card bg-slate-800 border border-slate-700 p-4 text-xs shadow-lg" style="border-radius:18px">Memuat jadwal hari ini...</div>
       </div>
 
       <div class="grid grid-cols-2 gap-3">
@@ -669,45 +662,67 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
     function isDoneVs(s, real) { return s.km > 0 ? real.km >= s.km * 0.8 : real.km > 0; }
 
     function todayCardHTML(ses, real) {
-      if (!ses && !real) return '<p class="text-xs text-slate-400 py-2">Tidak ada jadwal lari dari JSON hari ini.</p>';
+      if (!ses && !real) return '<p class="text-xs text-slate-400 py-2 text-center">Tidak ada jadwal lari dari JSON hari ini.</p>';
+      const V = (n) => `rgb(var(--${n}))`;
       const rest = !!ses && ses.type === 'rest';
       const planned = !!ses && !rest;
-      const pl = {
-        km: rest ? 'Rest' : planned && ses.km ? `${fmtKm(ses.km)} km` : '-',
-        pace: ses && cl(ses.pace) ? cl(ses.pace) + '/km' : '-',
-        zone: ses && cl(ses.zone) ? cl(ses.zone) : '-'
-      };
-      let badge = '';
-      if (real && planned) badge = isDoneVs(ses, real)
-        ? '<span class="text-[9px] bg-brand-lime text-ons font-bold px-2 py-0.5 rounded ml-2">SELESAI</span>'
-        : '<span class="text-[9px] bg-amber-400 text-black font-bold px-2 py-0.5 rounded ml-2">SEBAGIAN</span>';
-      else if (real) badge = '<span class="text-[9px] bg-pink-500 text-white font-bold px-2 py-0.5 rounded ml-2">DI LUAR RENCANA</span>';
-      else if (planned) badge = '<span class="text-[9px] border border-slate-600 text-slate-300 font-bold px-2 py-0.5 rounded ml-2">BELUM LARI</span>';
-      const rv = real ? { km: `${fmtKm(real.km)} km`, pace: real.paceStr ? real.paceStr + '/km' : '-', zone: real.zone || '-' } : null;
-      let delta = '';
-      if (real && planned && ses.km > 0) {
-        const d = real.km - ses.km, ok = Math.abs(d) <= ses.km * 0.1;
-        delta = ` <span class="text-[10px] font-bold ${ok ? 'text-brand-lime' : 'text-orange-400'}">${d >= 0 ? '+' : ''}${fmtKm(d)}</span>`;
-      }
-      const left = (v) => `<span class="text-sm font-bold text-slate-300">${esc(v)}</span>`;
-      const right = (v, extra) => `<span>${rv ? `<span class="text-base font-black text-ink">${esc(v)}</span>${extra || ''}` : '<span class="text-sm text-slate-500">-</span>'}</span>`;
-      const label = (t) => `<span class="text-[10px] text-slate-500">${t}</span>`;
-      const table = (planned || real) ? `<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 14px;align-items:baseline;text-align:left;padding:0 4px">
-          <span></span><span class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Jadwal</span><span class="text-[9px] font-bold uppercase tracking-wider text-brand-lime">Realisasi</span>
-          ${label('Jarak')}${left(pl.km)}${right(rv && rv.km, delta)}
-          ${label('Pace')}${left(pl.pace)}${right(rv && rv.pace)}
-          ${label('Zona')}${left(pl.zone)}${right(rv && rv.zone)}</div>` : '';
-      const footer = real ? [real.dur ? `Durasi ${fmtDurSec(real.dur)}` : '', real.hr ? `Avg HR ${real.hr} bpm` : '', real.rpe ? `RPE ${real.rpe}/10` : '', real.count > 1 ? `${real.count} lari` : ''].filter(Boolean).join(' • ') : '';
+      const title = ses ? ses.title : 'Lari di luar jadwal';
       const note = ses ? cl(ses.note) : '';
-      return `
-        <div class="flex justify-between items-center mb-1 border-b border-slate-700/50 pb-2">
-          <span class="text-xs font-bold text-brand-orange uppercase"><i class="fa-solid fa-calendar-day"></i> ${esc(ses ? ses.type : 'lari')}</span>${badge}
+      const pill = (txt, style) => `<div style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:6px;white-space:nowrap;${style}">${txt}</div>`;
+      let badge;
+      if (real && planned) badge = isDoneVs(ses, real) ? pill('SELESAI', `background:${V('s')};color:${V('ons')}`) : pill('SEBAGIAN', 'background:#FBBF24;color:#000');
+      else if (real) badge = pill('DI LUAR RENCANA', 'background:#EC4899;color:#fff');
+      else if (planned) badge = pill('BELUM LARI', `border:1px solid ${V('c6')};color:${V('c3')}`);
+      else badge = pill('ISTIRAHAT', `border:1px solid ${V('c6')};color:${V('c3')}`);
+      const header = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="font-size:12px;font-weight:700;color:${V('p')};letter-spacing:.06em;text-transform:uppercase">${esc(title)}</div>${badge}</div>`;
+      const noteBox = note ? `<div style="margin-top:10px;font-size:11px;line-height:1.5;color:${V('c4')};background:${V('c9')};border:1px solid ${V('c7')};border-radius:10px;padding:8px 10px;text-align:left">${esc(note)}</div>` : '';
+      if (rest && !real) return header + `<p style="margin:14px 0 4px;font-size:12px;color:${V('c4')}">Hari istirahat. Kalau tetap lari, catat di tab Catat.</p>` + noteBox;
+
+      // ring
+      const C = 251.3;
+      const pct = planned ? (real ? (ses.km > 0 ? Math.floor((real.km / ses.km) * 100 + 1e-9) : 100) : 0) : null;
+      const dash = pct === null ? C : C * Math.min(1, pct / 100);
+      const stroke = pct === null ? '#EC4899' : V('s');
+      const ring = `<svg width="95" height="92" viewBox="0 0 100 100" role="img" aria-label="${pct === null ? 'Lari di luar rencana' : pct + ' persen dari jadwal'}" style="flex:none"><circle cx="50" cy="50" r="40" fill="none" stroke="${V('c7')}" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="52" text-anchor="middle" font-size="${pct === null ? 18 : 21}" font-weight="800" fill="${V('ink')}">${pct === null ? 'EXTRA' : pct + '%'}</text><text x="50" y="67" text-anchor="middle" font-size="9" fill="${V('c4')}">${pct === null ? 'tambahan' : 'dari jadwal'}</text></svg>`;
+
+      // jarak
+      const jadwalKm = rest ? 'Rest' : planned && ses.km ? `${fmtKm(ses.km)} km` : '-';
+      let deltaTxt = 'belum ada lari';
+      if (real && planned && ses.km > 0) { const d = real.km - ses.km; deltaTxt = `${d >= 0 ? '+' : ''}${fmtKm(d)} km dari jadwal`; }
+      else if (real) deltaTxt = 'tidak ada di jadwal';
+      const jarak = `<div style="flex:1;min-width:0">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${V('p')}">JARAK</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px 16px;align-items:flex-end;margin-top:6px">
+          <div><div style="font-size:10px;color:${V('c4')};padding:2px">Jadwal</div><div style="font-size:18px;font-weight:700;color:${V('p')};font-style:italic;padding:3px">${esc(jadwalKm)}</div></div>
+          <div><div style="font-size:10px;font-weight:700;color:${V('s')}">Realisasi</div><div style="font-size:34px;font-weight:800;line-height:1;font-style:italic;padding:2px">${real ? fmtKm(real.km) + `<span style="font-size:13px;font-weight:600;color:${V('c4')}"> km</span>` : `<span style="color:${V('c5')}">-</span>`}</div></div>
         </div>
-        <h4 class="text-base font-black text-ink mt-1 mb-2">${esc(ses ? ses.title : 'Lari di luar jadwal')}</h4>
-        ${rest && !real ? '<p class="text-xs text-slate-400 py-1">Hari istirahat. Kalau tetap lari, catat di tab Catat.</p>' : ''}
-        ${table}
-        ${footer ? `<p class="text-[10px] text-slate-400 mt-2">${esc(footer)}</p>` : ''}
-        ${note ? `<p class="text-[10px] text-slate-400 bg-slate-800/80 p-1.5 rounded-lg border border-slate-700 mt-2">${esc(note)}</p>` : ''}`;
+        <div style="font-size:11px;font-weight:700;color:${V('s')};margin-top:6px;text-decoration:underline">${esc(deltaTxt)}</div>
+      </div>`;
+
+      // panel jadwal vs realisasi
+      const pacePlan = ses && cl(ses.pace) ? cl(ses.pace) : '';
+      const zonePlan = ses && cl(ses.zone) ? cl(ses.zone) : '-';
+      const unit = (c, s) => `<span style="font-size:10px;font-weight:400;${c ? 'color:' + c : ''}">${s}</span>`;
+      const lab = (t) => `<div style="margin-top:10px;font-size:10px;color:${V('c4')}">${t}</div>`;
+      const dim = `<span style="color:${V('c5')}">-</span>`;
+      const panelPlan = `<div style="flex:1;min-width:0;background:${V('c9')};border:1px solid ${V('s')};border-radius:14px;padding:12px;text-align:left">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${V('p')}">JADWAL</div>
+        ${lab('Pace')}<div style="font-size:15px;font-weight:700;color:${V('c3')}">${pacePlan ? esc(pacePlan) + unit('', '/km') : dim}</div>
+        ${lab('Zona')}<div style="font-size:15px;font-weight:700;color:${V('c3')}">${zonePlan === '-' ? dim : esc(zonePlan)}</div></div>`;
+      const panelReal = `<div style="flex:1;min-width:0;background:${V('c9')};border:2px solid ${V('p')};border-radius:14px;padding:11px;text-align:left">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${V('s')}">REALISASI</div>
+        ${lab('Pace')}<div style="font-size:20px;font-weight:800">${real && real.paceStr ? esc(real.paceStr) + unit(V('c4'), '/km') : dim}</div>
+        ${lab('Zona')}<div style="font-size:20px;font-weight:800">${real && real.zone ? esc(real.zone) : dim}</div></div>`;
+
+      // durasi, HR, RPE
+      const cell = (l, v) => `<div style="background:${V('c9')};border-radius:12px;padding:9px 4px;border:1px solid ${V('ink')}"><div style="font-size:10px;font-weight:400;color:${V('c4')}">${l}</div><div style="margin-top:2px">${v}</div></div>`;
+      const cells = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;text-align:center;font-size:13px;font-weight:700">
+        ${cell('Durasi', real && real.dur ? fmtDurSec(real.dur) : '-')}${cell('Avg HR', real && real.hr ? real.hr + ' bpm' : '-')}${cell('RPE', real && real.rpe ? real.rpe + '/10' : '-')}</div>`;
+
+      return `${header}
+        <div style="display:flex;align-items:center;gap:14px;margin-top:14px">${ring}${jarak}</div>
+        <div style="display:flex;gap:10px;margin-top:16px">${panelPlan}${panelReal}</div>
+        ${cells}${noteBox}`;
     }
 
     function runDetailHTML(run) {
