@@ -1,13 +1,13 @@
-const C = "ponproj-v1";
+const C = "ponproj-v2";
 const DATA = "ponproj-data";
 
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil(Promise.all([clients.claim(), caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("ponproj-v") && k !== C).map((k) => caches.delete(k))))])));
 self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET") return;
   e.respondWith(
-    fetch(r)
+    fetch(r.mode === "navigate" ? new Request(r, { cache: "no-cache" }) : r)
       .then((res) => { const c = res.clone(); caches.open(C).then((x) => x.put(r, c)); return res; })
       .catch(() => caches.match(r))
   );

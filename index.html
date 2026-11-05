@@ -41,22 +41,22 @@
     }
   </script>
   <style>
-    :root { --p: 255 85 0; --s: 204 255 0; --onp: 255 255 255; --ons: 0 0 0; --ink: 248 250 252;
-      --c2: 226 232 240; --c3: 203 213 225; --c4: 148 163 184; --c5: 100 116 139; --c6: 71 85 105; --c7: 51 65 85; --c8: 30 41 59; --c9: 15 23 42; --c95: 2 6 23; }
-    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; padding-bottom: 85px; min-height: 100vh; background: #0B0F19; background-attachment: fixed; color: rgb(var(--ink)); transition: background 0.3s, color 0.3s; }
-    body.theme-glass .glass-card {
-      background: rgba(30, 41, 59, 0.65) !important;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    }
+    :root { --p: 255 85 0; --s: 204 255 0; --pc: 255,85,0; --sc: 204,255,0; --onp: 255 255 255; --ons: 0 0 0; --ink: 248 250 252;
+      --c2: 226 232 240; --c3: 203 213 225; --c4: 148 163 184; --c5: 100 116 139; --c6: 58 66 90; --c7: 34 40 58; --c8: 10 14 24; --c9: 5 7 13; --c95: 2 3 8; }
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; padding-bottom: 85px; min-height: 100vh; background: #05070D; background-attachment: fixed; color: rgb(var(--ink)); transition: background 0.3s, color 0.3s; }
+    body.theme-aurora .glass-card { background: radial-gradient(110% 70% at 88% 118%, rgba(var(--pc), .5), transparent 70%), radial-gradient(60% 46% at 0% 104%, rgba(var(--sc), .26), transparent 72%), rgb(var(--c8)) !important; border: 1px solid rgba(255, 255, 255, .12) !important; }
+    body.theme-aurora .grid > .glass-card:nth-child(4n+2) { background: radial-gradient(90% 70% at 0% 110%, rgba(var(--sc), .38), transparent 64%), rgb(var(--c8)) !important; }
+    body.theme-aurora .grid > .glass-card:nth-child(4n+3) { background: radial-gradient(90% 70% at 0% -10%, rgba(var(--sc), .36), transparent 64%), rgb(var(--c8)) !important; }
+    body.theme-aurora .grid > .glass-card:nth-child(4n) { background: radial-gradient(90% 70% at 100% -10%, rgba(var(--pc), .5), transparent 64%), rgb(var(--c8)) !important; }
+    body.theme-aurora #dash-today-session { background: radial-gradient(110% 70% at 88% 118%, rgba(var(--pc), .85), rgba(var(--sc), .28) 46%, transparent 74%), radial-gradient(60% 46% at 0% 104%, rgba(var(--sc), .4), transparent 72%), rgb(var(--c8)) !important; }
+    body.theme-light .glass-card { background: rgba(255, 255, 255, .62) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .9) !important; box-shadow: 0 6px 24px rgba(15, 23, 42, .07); }
     .hidden { display: none !important; }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgb(var(--c7)); border-radius: 4px; }
   </style>
 </head>
-<body class="theme-obsidian">
+<body class="theme-aurora">
 
   <!-- HEADER -->
   <header class="bg-slate-900/80 backdrop-blur-md border-b border-slate-700 p-4 sticky top-0 z-40 shadow-md">
@@ -274,11 +274,11 @@
           <input type="text" id="runner-name-input" placeholder="Masukkan nama kamu..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-ink text-xs focus:border-brand-lime focus:outline-none" oninput="saveRunnerProfile()">
         </div>
         <div>
-          <label class="block text-[11px] text-slate-400 mb-2 font-bold uppercase">Tema Latar</label>
+          <label class="block text-[11px] text-slate-400 mb-2 font-bold uppercase">Tema</label>
           <div id="theme-grid" class="grid grid-cols-2 gap-2"></div>
         </div>
         <div>
-          <label class="block text-[11px] text-slate-400 mb-2 font-bold uppercase">Warna Aksen</label>
+          <label id="accent-label" class="block text-[11px] text-slate-400 mb-2 font-bold uppercase">Warna aksen (Obsidian Black dan Clean Light Glass)</label>
           <div id="accent-row" class="flex flex-wrap items-center gap-2"></div>
           <div class="flex items-center gap-3 mt-3">
             <input type="color" id="custom-accent" class="w-9 h-9 rounded-lg bg-transparent border-0 p-0" oninput="setCustomAccent(this.value)" aria-label="Warna kustom">
@@ -310,6 +310,7 @@
         <p class="text-[11px] text-slate-400 leading-relaxed">Kalau ChatGPT mengubah sebagian program, minta hanya minggu yang berubah, lalu terapkan di sini. Minggu lain dan catatan lari tidak tersentuh.</p>
         <button onclick="copyUpdatePrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT PERUBAHAN</button>
         <textarea id="json-update-input" rows="3" placeholder='{"weeks": [{"week": 6, ...}]}' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-pink-400 text-[10px] font-mono focus:border-pink-400 focus:outline-none"></textarea>
+        <label class="flex items-start gap-2 text-[11px] text-slate-400 leading-snug"><input type="checkbox" id="lock-realized" checked class="mt-0.5"><span>Kunci sesi yang sudah terealisasi: jadwal dan catatannya tidak ikut berubah saat program diperbarui (berlaku juga untuk Simpan Rencana).</span></label>
         <button onclick="applyPlanUpdate()" class="w-full bg-pink-500 hover:brightness-110 text-white font-black py-2.5 rounded-xl transition text-xs">TERAPKAN PERUBAHAN</button>
       </div>
 
@@ -334,6 +335,7 @@
         <button onclick="restoreBackup()" class="w-full bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2 rounded-xl transition text-xs">Pulihkan dari Backup</button>
         <button onclick="clearData()" class="w-full bg-red-900/40 hover:bg-red-900/60 text-red-400 font-bold py-2 rounded-xl transition text-xs border border-red-900/50">Hapus Semua Data</button>
       </div>
+      <p id="app-version" class="text-center text-[10px] text-slate-500 pb-2"></p>
     </section>
   </main>
 
@@ -362,26 +364,26 @@
     const DS = ['226 232 240', '203 213 225', '148 163 184', '100 116 139', '71 85 105', '51 65 85', '30 41 59', '15 23 42', '2 6 23'];
     const VAR_NAMES = ['c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c95'];
     const THEMES = {
-      obsidian: { name: 'Dark Obsidian', bg: '#0B0F19', solid: '#0B0F19', ink: '248 250 252', v: DS },
-      glass: { name: 'Kaca iOS', bg: 'linear-gradient(135deg, #0F172A 0%, #1E1B4B 100%)', solid: '#0F172A', ink: '248 250 252', v: DS },
-      midnight: { name: 'Midnight Blue', bg: '#070D1F', solid: '#070D1F', ink: '240 245 255', v: ['225 230 245', '200 210 235', '150 165 205', '110 128 180', '60 80 140', '40 56 110', '24 36 74', '14 22 50', '8 13 32'] },
-      forest: { name: 'Forest Hijau', bg: '#07130E', solid: '#07130E', ink: '240 252 246', v: ['226 238 232', '200 220 210', '148 178 163', '105 140 124', '58 92 78', '36 66 54', '20 42 33', '12 28 22', '6 18 14'] },
-      plum: { name: 'Plum Ungu', bg: '#120A1F', solid: '#120A1F', ink: '248 242 255', v: ['234 226 245', '212 200 232', '170 150 205', '135 115 175', '88 66 130', '62 44 98', '38 24 62', '26 16 44', '16 9 30'] },
-      amoled: { name: 'AMOLED Hitam', bg: '#000000', solid: '#000000', ink: '250 250 250', v: ['230 230 236', '205 205 214', '150 150 162', '110 110 122', '64 64 74', '42 42 50', '20 20 24', '10 10 12', '0 0 0'] },
-      light: { name: 'Clean Light', bg: '#F1F5F9', solid: '#F1F5F9', ink: '15 23 42', v: ['51 65 85', '71 85 105', '100 116 139', '100 116 139', '203 213 225', '226 232 240', '255 255 255', '248 250 252', '241 245 249'] }
+      aurora: { name: 'Aurora', bg: (p, s) => `radial-gradient(100% 38% at 50% -6%, rgba(${p}, .26), transparent 72%), radial-gradient(70% 30% at 100% 55%, rgba(${s}, .07), transparent 70%), #05070D`, solid: '#05070D', ink: '248 250 252', v: ['226 232 240', '203 213 225', '148 163 184', '100 116 139', '58 66 90', '34 40 58', '10 14 24', '5 7 13', '2 3 8'] },
+      obsidian: { name: 'Obsidian Black', bg: () => '#050608', solid: '#050608', ink: '250 250 250', v: ['230 230 236', '205 205 214', '150 150 162', '110 110 122', '64 64 74', '38 38 46', '16 18 24', '8 9 12', '0 0 0'] },
+      light: { name: 'Clean Light Glass', bg: (p, s) => `radial-gradient(90% 38% at 8% -6%, rgba(${p}, .2), transparent 70%), radial-gradient(80% 36% at 100% 26%, rgba(${s}, .18), transparent 70%), #EEF2F8`, solid: '#EEF2F8', ink: '15 23 42', v: ['51 65 85', '71 85 105', '100 116 139', '100 116 139', '203 213 225', '226 232 240', '255 255 255', '248 250 252', '241 245 249'] }
     };
     const ACCENTS = [
       { name: 'Oranye + Lime', p: [255, 85, 0], s: [204, 255, 0] },
-      { name: 'Biru + Kuning', p: [59, 130, 246], s: [250, 204, 21] },
       { name: 'Pink + Cyan', p: [236, 72, 153], s: [34, 211, 238] },
       { name: 'Hijau + Lime', p: [16, 185, 129], s: [190, 242, 100] },
-      { name: 'Ungu + Lime', p: [139, 92, 246], s: [163, 230, 53] },
+      { name: 'Ungu + Biru', p: [139, 92, 246], s: [56, 189, 248] },
+      { name: 'Biru + Kuning', p: [59, 130, 246], s: [250, 204, 21] },
       { name: 'Merah + Kuning', p: [239, 68, 68], s: [253, 224, 71] },
-      { name: 'Cyan + Pink', p: [6, 182, 212], s: [244, 114, 182] }
+      { name: 'Cyan + Pink', p: [6, 182, 212], s: [244, 114, 182] },
+      { name: 'Sunset', p: [249, 115, 22], s: [244, 63, 94] },
+      { name: 'Laut', p: [20, 184, 166], s: [96, 165, 250] },
+      { name: 'Emas + Ungu', p: [234, 179, 8], s: [192, 132, 252] }
     ];
 
     // ---------- Data ----------
     const DB_KEY = 'ponproj_hm_tracker_v9';
+    const APP_VERSION = '2026.11.05-b (tema Aurora)';
     const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const cl = (v) => { const s = String(v ?? '').trim(); return s === '-' ? '' : s; };
@@ -392,7 +394,7 @@
         plan: d.plan || null,
         runs: Array.isArray(d.runs) ? d.runs : [],
         runnerName: d.runnerName || 'Runner',
-        theme: THEMES[d.theme] ? d.theme : 'obsidian',
+        theme: THEMES[d.theme] ? d.theme : 'aurora',
         reminder: { on: !!(d.reminder && d.reminder.on), hour: d.reminder && Number.isInteger(d.reminder.hour) && d.reminder.hour >= 0 && d.reminder.hour <= 23 ? d.reminder.hour : 19 },
         accent: acc
       };
@@ -496,26 +498,33 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       const s = appData.theme === 'light' ? appData.accent.s.map((v) => Math.round(v * 0.55)) : appData.accent.s;
       st.setProperty('--p', p.join(' '));
       st.setProperty('--s', s.join(' '));
+      st.setProperty('--pc', p.join(','));
+      st.setProperty('--sc', s.join(','));
       st.setProperty('--onp', lum(p) > 0.62 ? '0 0 0' : '255 255 255');
       st.setProperty('--ons', lum(s) > 0.62 ? '0 0 0' : '255 255 255');
-      document.body.style.background = t.bg;
+      document.body.style.background = t.bg(p.join(','), s.join(','));
+      document.body.style.backgroundAttachment = 'fixed';
       document.body.className = 'theme-' + appData.theme;
       document.querySelector('meta[name="theme-color"]').setAttribute('content', t.solid);
     }
     function renderThemePicker() {
-      document.getElementById('theme-grid').innerHTML = Object.entries(THEMES).map(([id, t]) => {
-        const sel = appData.theme === id;
-        return `<button type="button" onclick="changeTheme('${id}')" class="rounded-xl p-2 text-left border-2 ${sel ? 'border-brand-orange' : 'border-slate-700'} bg-slate-900 transition">
-          <div class="flex gap-1 mb-1.5 h-4"><span class="flex-1 rounded" style="background:${t.solid}"></span><span class="flex-1 rounded" style="background:rgb(${t.v[6]})"></span><span class="flex-1 rounded" style="background:rgb(${t.v[5]})"></span></div>
-          <span class="text-[11px] font-bold text-ink">${t.name}</span></button>`;
-      }).join('');
-      document.getElementById('accent-row').innerHTML = ACCENTS.map((a, i) => {
-        const sel = a.p.join() === appData.accent.p.join() && a.s.join() === appData.accent.s.join();
-        return `<button type="button" onclick="setAccent(${i})" aria-label="${a.name}" title="${a.name}" class="w-9 h-9 rounded-full border-2 ${sel ? 'border-ink' : 'border-transparent'}" style="background:linear-gradient(135deg, rgb(${a.p}) 50%, rgb(${a.s}) 50%)"></button>`;
-      }).join('');
-      const hex = '#' + appData.accent.p.map((v) => v.toString(16).padStart(2, '0')).join('');
-      document.getElementById('custom-accent').value = hex;
+      const same = (a) => a.p.join() === appData.accent.p.join() && a.s.join() === appData.accent.s.join();
+      const tile = (onclick, sel, preview, name) => `<button type="button" onclick="${onclick}" aria-pressed="${sel}" class="rounded-xl p-2 text-left border-2 ${sel ? 'border-brand-orange' : 'border-slate-700'} bg-slate-900 transition"><div style="height:36px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:${preview}"></div><span class="block mt-1.5 text-[11px] font-bold text-ink leading-tight">${name}</span></button>`;
+      const glow = (a) => `radial-gradient(120% 90% at 85% 120%, rgba(${a.p}, .9), rgba(${a.s}, .3) 50%, transparent 75%), #0A0E18`;
+      const tiles = ACCENTS.map((a, i) => tile(`pickAurora(${i})`, appData.theme === 'aurora' && same(a), glow(a), 'Aurora ' + a.name));
+      if (!ACCENTS.some(same)) tiles.push(tile("changeTheme('aurora')", appData.theme === 'aurora', glow(appData.accent), 'Aurora Kustom'));
+      tiles.push(tile("changeTheme('obsidian')", appData.theme === 'obsidian', '#101318', 'Obsidian Black'));
+      tiles.push(tile("changeTheme('light')", appData.theme === 'light', `radial-gradient(120% 90% at 85% 120%, rgba(${appData.accent.p}, .5), rgba(${appData.accent.s}, .22) 55%, transparent 78%), #F1F5F9`, 'Clean Light Glass'));
+      document.getElementById('theme-grid').innerHTML = tiles.join('');
+      const showAcc = appData.theme !== 'aurora';
+      document.getElementById('accent-label').style.display = showAcc ? '' : 'none';
+      document.getElementById('accent-row').style.display = showAcc ? '' : 'none';
+      document.getElementById('accent-row').innerHTML = ACCENTS.map((a, i) => `<button type="button" onclick="setAccent(${i})" aria-label="${a.name}" title="${a.name}" class="w-9 h-9 rounded-full border-2 ${same(a) ? 'border-ink' : 'border-transparent'}" style="background:linear-gradient(135deg, rgb(${a.p}) 50%, rgb(${a.s}) 50%)"></button>`).join('');
+      document.getElementById('custom-accent').value = '#' + appData.accent.p.map((v) => v.toString(16).padStart(2, '0')).join('');
+      const v = document.getElementById('app-version');
+      if (v) v.textContent = 'Versi ' + APP_VERSION;
     }
+    function pickAurora(i) { appData.theme = 'aurora'; appData.accent = { p: [...ACCENTS[i].p], s: [...ACCENTS[i].s] }; applyTheme(); saveData(); }
     function changeTheme(id) { appData.theme = id; applyTheme(); saveData(); }
     function setAccent(i) { appData.accent = { p: [...ACCENTS[i].p], s: [...ACCENTS[i].s] }; applyTheme(); saveData(); }
     function setCustomAccent(hex) {
@@ -725,7 +734,7 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
         ${cells}${noteBox}`;
     }
 
-    function runDetailHTML(run) {
+    function runDetailHTML(run, schedNote) {
       return `<div class="space-y-1.5">
         <div class="flex justify-between items-center text-brand-lime font-bold text-[10px]">
           <span><i class="fa-solid fa-circle-info"></i> Laporan Detail (${esc(run.date)}):</span>
@@ -736,10 +745,11 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
         <div>• Duration: <span class="text-ink">${esc(run.x_dur || '-')}</span> (Xiaomi) - <span class="text-ink">${esc(run.s_dur || '-')}</span> (Strava)</div>
         <div>• Avg HR: <span class="text-ink">${esc(run.x_avghr || '-')} bpm</span> | Max HR: <span class="text-ink">${esc(run.x_maxhr || '-')} bpm</span></div>
         <div>• RPE: <span class="text-ink">${esc(run.rpe || '-')}/10</span> | Zona: <span class="text-ink">${esc(run.zone || '-')}</span></div>
-        <div>• Notes: <span class="text-ink">${esc(run.notes || '-')}</span></div>
+        ${schedNote ? `<div>• Catatan jadwal: <span class="text-ink">${esc(schedNote)}</span></div>` : ''}
+        <div>• Catatan lari: <span class="text-ink">${esc(run.notes || '-')}</span></div>
       </div>`;
     }
-    const detailBox = (did, runs) => `<div id="${did}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-3 bg-slate-950/40 p-3 rounded-lg font-mono">${runs.map((r) => runDetailHTML(r)).join('')}</div>`;
+    const detailBox = (did, runs, schedNote) => `<div id="${did}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-3 bg-slate-950/40 p-3 rounded-lg font-mono">${runs.map((r) => runDetailHTML(r, schedNote)).join('')}</div>`;
 
     function sessionRow(plan, week, s) {
       const dDate = getDateForSession(plan.startDate, week.week, s.day);
@@ -767,7 +777,7 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
           </div></div>
           <div class="text-right">${right}</div>
         </div>
-        ${has ? detailBox(did, runsOn) : ''}
+        ${has ? detailBox(did, runsOn, cl(s.note)) : ''}
       </div>`;
     }
     function extraRow(week, date) {
@@ -940,9 +950,10 @@ Notes: ${run.notes || '-'}`;
       try {
         const parsed = JSON.parse(stripFence(document.getElementById('json-input').value));
         if (!Array.isArray(parsed.weeks) || !parsed.startDate) throw new Error('Format JSON tidak valid (butuh startDate dan weeks).');
+        const kept = lockOn() ? freezeRealized(appData.plan, parsed) : 0;
         appData.plan = parsed;
         saveData(); fillPlanBox(); remCheck();
-        alert('Rencana Program berhasil disimpan!');
+        alert('Rencana Program berhasil disimpan!' + keptMsg(kept));
         switchTab('dashboard');
       } catch (e) { alert('Error Program: ' + e.message); }
     }
@@ -989,6 +1000,32 @@ Notes: ${run.notes || '-'}`;
       alert('Data dihapus.');
     }
 
+    // Sesi yang tanggalnya sudah punya catatan lari dikunci: jadwal dan catatannya tidak ikut berubah saat program diperbarui.
+    const lockOn = () => { const e = document.getElementById('lock-realized'); return !e || e.checked; };
+    const sameObj = (a, b) => JSON.stringify(Object.keys(a).sort().map((k) => [k, a[k]])) === JSON.stringify(Object.keys(b).sort().map((k) => [k, b[k]]));
+    function freezeRealized(oldPlan, plan) {
+      if (!oldPlan || !Array.isArray(oldPlan.weeks) || !plan || !Array.isArray(plan.weeks)) return 0;
+      const oldBy = new Map();
+      oldPlan.weeks.forEach((w) => (w.sessions || []).forEach((s) => oldBy.set(getDateForSession(oldPlan.startDate, w.week, s.day), s)));
+      let changed = 0;
+      new Set(appData.runs.map((r) => r.date)).forEach((date) => {
+        const diff = Math.round((parseLocal(date) - parseLocal(plan.startDate)) / 864e5);
+        if (diff < 0) return;
+        const w = plan.weeks.find((x) => x.week === Math.floor(diff / 7) + 1);
+        if (!w) return;
+        const day = (diff % 7) + 1;
+        w.sessions = w.sessions || [];
+        const cur = w.sessions.find((s) => s.day === day), old = oldBy.get(date);
+        if (old) {
+          const frozen = { ...old, day };
+          if (!cur) { w.sessions.push(frozen); changed++; }
+          else if (!sameObj(cur, frozen)) { Object.keys(cur).forEach((k) => delete cur[k]); Object.assign(cur, frozen); changed++; }
+        } else if (cur) { w.sessions = w.sessions.filter((s) => s !== cur); changed++; }
+        w.sessions.sort((a, b) => a.day - b.day);
+      });
+      return changed;
+    }
+    const keptMsg = (n) => (n ? ` ${n} sesi yang sudah terealisasi dipertahankan sesuai jadwal awal.` : '');
     function copyUpdatePrompt() { copyText(PROMPT_UPDATE, 'Prompt perubahan disalin!'); }
     function applyPlanUpdate() {
       try {
@@ -1007,10 +1044,11 @@ Notes: ${run.notes || '-'}`;
         if (!changed.length) throw new Error('Tidak ada minggu yang valid di JSON.');
         plan.weeks.sort((a, b) => a.week - b.week);
         ['race', 'raceDate', 'goal'].forEach((k) => { if (u[k]) plan[k] = u[k]; });
+        const kept = lockOn() ? freezeRealized(appData.plan, plan) : 0;
         appData.plan = plan;
         saveData(); fillPlanBox(); remCheck();
         document.getElementById('json-update-input').value = '';
-        alert(`Program diperbarui: minggu ${changed.join(', ')}.`);
+        alert(`Program diperbarui: minggu ${changed.join(', ')}.` + keptMsg(kept));
         switchTab('dashboard');
       } catch (e) { alert('Error Perubahan: ' + e.message); }
     }
