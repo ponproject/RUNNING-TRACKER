@@ -273,11 +273,11 @@
         </div>
         <div>
           <label class="block text-[11px] text-slate-400 mb-2 font-bold uppercase">Tema</label>
-          <div id="theme-grid" class="grid grid-cols-2 gap-2"></div>
+          <div class="flex items-center gap-3"><div id="theme-prev" class="rounded-lg flex-none" style="width:56px;height:40px;border:1px solid rgba(255,255,255,.14)"></div><select id="theme-select" onchange="selectTheme(this.value)" aria-label="Pilih tema" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-ink text-xs focus:border-brand-lime focus:outline-none"></select></div>
         </div>
         <div>
           <label id="accent-label" class="block text-[11px] text-slate-400 mb-2 font-bold uppercase">Warna aksen (Obsidian Black dan Clean Light Glass)</label>
-          <div id="accent-row" class="flex flex-wrap items-center gap-2"></div>
+          <div id="accent-row"><select id="accent-select" onchange="setAccentFromSelect(this.value)" aria-label="Pilih warna aksen" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-ink text-xs focus:border-brand-lime focus:outline-none"></select></div>
           <div class="flex items-center gap-3 mt-3">
             <input type="color" id="custom-accent" class="w-9 h-9 rounded-lg bg-transparent border-0 p-0" oninput="setCustomAccent(this.value)" aria-label="Warna kustom">
             <span class="text-[11px] text-slate-400">Pilih warna sendiri untuk aksen utama</span>
@@ -346,7 +346,7 @@
     <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-3xl p-4 space-y-3" style="max-height:94vh;overflow-y:auto" role="dialog" aria-modal="true" aria-label="Bagikan kartu sebagai gambar">
       <div class="flex items-center justify-between"><h3 class="text-sm font-black text-ink">Bagikan sebagai gambar</h3><button onclick="closeShare()" class="text-slate-400 hover:text-ink text-xl leading-none px-2" aria-label="Tutup">&times;</button></div>
       <div id="share-prev" class="rounded-xl p-3 flex justify-center"><canvas id="share-canvas" style="max-width:100%;max-height:44vh;width:auto;height:auto"></canvas></div>
-      <p class="text-[11px] text-slate-400 leading-relaxed">PNG dengan latar transparan. Petak di pratinjau hanya penanda transparansi dan tidak ikut di file. Tempel sebagai stiker atau overlay di Story, CapCut, atau editor foto.</p>
+      <p id="share-note" class="text-[11px] text-slate-400 leading-relaxed">PNG dengan latar transparan. Petak di pratinjau hanya penanda transparansi dan tidak ikut di file. Tempel sebagai stiker atau overlay di Story, CapCut, atau editor foto.</p>
       <div id="share-opts" class="space-y-3"></div>
       <div class="grid grid-cols-2 gap-2"><button onclick="downloadShare()" class="bg-brand-orange hover:brightness-110 text-onp font-bold py-2.5 rounded-xl text-xs">UNDUH PNG</button><button onclick="sendShare()" class="bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2.5 rounded-xl text-xs">BAGIKAN</button></div>
     </div>
@@ -396,7 +396,7 @@
 
     // ---------- Data ----------
     const DB_KEY = 'ponproj_hm_tracker_v9';
-    const APP_VERSION = '2026.11.06-a (tema Aurora)';
+    const APP_VERSION = '2026.11.13-a (tema Aurora)';
     const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const cl = (v) => { const s = String(v ?? '').trim(); return s === '-' ? '' : s; };
@@ -524,21 +524,30 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
     }
     function renderThemePicker() {
       const same = (a) => a.p.join() === appData.accent.p.join() && a.s.join() === appData.accent.s.join();
-      const tile = (onclick, sel, preview, name) => `<button type="button" onclick="${onclick}" aria-pressed="${sel}" class="rounded-xl p-2 text-left border-2 ${sel ? 'border-brand-orange' : 'border-slate-700'} bg-slate-900 transition"><div style="height:36px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:${preview}"></div><span class="block mt-1.5 text-[11px] font-bold text-ink leading-tight">${name}</span></button>`;
-      const glow = (a) => `radial-gradient(120% 90% at 85% 120%, rgba(${a.p}, .9), rgba(${a.s}, .3) 50%, transparent 75%), #0A0E18`;
-      const tiles = ACCENTS.map((a, i) => tile(`pickAurora(${i})`, appData.theme === 'aurora' && same(a), glow(a), 'Aurora ' + a.name));
-      if (!ACCENTS.some(same)) tiles.push(tile("changeTheme('aurora')", appData.theme === 'aurora', glow(appData.accent), 'Aurora Kustom'));
-      tiles.push(tile("changeTheme('obsidian')", appData.theme === 'obsidian', '#101318', 'Obsidian Black'));
-      tiles.push(tile("changeTheme('light')", appData.theme === 'light', `radial-gradient(120% 90% at 85% 120%, rgba(${appData.accent.p}, .5), rgba(${appData.accent.s}, .22) 55%, transparent 78%), #F1F5F9`, 'Clean Light Glass'));
-      document.getElementById('theme-grid').innerHTML = tiles.join('');
+      const idx = ACCENTS.findIndex(same);
+      const sel = document.getElementById('theme-select');
+      sel.innerHTML = `<optgroup label="Aurora">${ACCENTS.map((a, i) => `<option value="a:${i}">Aurora ${a.name}</option>`).join('')}${idx < 0 ? '<option value="custom">Aurora Kustom</option>' : ''}</optgroup><optgroup label="Lainnya"><option value="obsidian">Obsidian Black</option><option value="light">Clean Light Glass</option></optgroup>`;
+      sel.value = appData.theme === 'aurora' ? (idx >= 0 ? 'a:' + idx : 'custom') : appData.theme;
+      const pc = appData.accent.p.join(','), sc = appData.accent.s.join(',');
+      document.getElementById('theme-prev').style.background = appData.theme === 'obsidian' ? '#101318'
+        : appData.theme === 'light' ? `radial-gradient(120% 90% at 85% 120%, rgba(${pc}, .5), rgba(${sc}, .22) 55%, transparent 78%), #F1F5F9`
+        : `radial-gradient(120% 90% at 85% 120%, rgba(${pc}, .9), rgba(${sc}, .3) 50%, transparent 75%), #0A0E18`;
       const showAcc = appData.theme !== 'aurora';
       document.getElementById('accent-label').style.display = showAcc ? '' : 'none';
       document.getElementById('accent-row').style.display = showAcc ? '' : 'none';
-      document.getElementById('accent-row').innerHTML = ACCENTS.map((a, i) => `<button type="button" onclick="setAccent(${i})" aria-label="${a.name}" title="${a.name}" class="w-9 h-9 rounded-full border-2 ${same(a) ? 'border-ink' : 'border-transparent'}" style="background:linear-gradient(135deg, rgb(${a.p}) 50%, rgb(${a.s}) 50%)"></button>`).join('');
+      const as = document.getElementById('accent-select');
+      as.innerHTML = ACCENTS.map((a, i) => `<option value="${i}">${a.name}</option>`).join('') + (idx < 0 ? '<option value="custom">Warna kustom</option>' : '');
+      as.value = idx >= 0 ? String(idx) : 'custom';
       document.getElementById('custom-accent').value = '#' + appData.accent.p.map((v) => v.toString(16).padStart(2, '0')).join('');
       const v = document.getElementById('app-version');
       if (v) v.textContent = 'Versi ' + APP_VERSION;
     }
+    function selectTheme(v) {
+      if (v.startsWith('a:')) pickAurora(parseInt(v.slice(2), 10));
+      else if (v === 'custom') changeTheme('aurora');
+      else changeTheme(v);
+    }
+    function setAccentFromSelect(v) { if (v !== 'custom') setAccent(parseInt(v, 10)); }
     function pickAurora(i) { appData.theme = 'aurora'; appData.accent = { p: [...ACCENTS[i].p], s: [...ACCENTS[i].s] }; applyTheme(); saveData(); }
     function changeTheme(id) { appData.theme = id; applyTheme(); saveData(); }
     function setAccent(i) { appData.accent = { p: [...ACCENTS[i].p], s: [...ACCENTS[i].s] }; applyTheme(); saveData(); }
@@ -1269,7 +1278,7 @@ Notes: ${run.notes || '-'}`;
     }
 
     // ---------- Bagikan sebagai gambar (PNG transparan) ----------
-    const SHARE_MODELS = [['ring', 'Ring'], ['stack', 'Statistik'], ['compare', 'Jadwal vs Realisasi'], ['badge', 'Lencana ringkas']];
+    const SHARE_MODELS = [['card', 'Kartu Dashboard'], ['poster', 'Poster'], ['ring', 'Ring'], ['stack', 'Statistik'], ['compare', 'Jadwal vs Realisasi'], ['badge', 'Lencana ringkas']];
     let share = null;
     function shareDataFor(date) {
       const rs = appData.runs.filter((r) => r.date === date);
@@ -1287,7 +1296,7 @@ Notes: ${run.notes || '-'}`;
     function openShare(date) {
       const d = shareDataFor(date);
       if (!d) { alert('Belum ada lari pada tanggal itu.'); return; }
-      share = { d, model: 'ring', ink: 'white', size: 'card', mark: true };
+      share = { d, model: 'card', bg: 'theme', ink: 'white', size: 'card', mark: true, hr: true };
       document.getElementById('share-modal').classList.remove('hidden');
       renderShare();
     }
@@ -1295,17 +1304,26 @@ Notes: ${run.notes || '-'}`;
     function setShare(k, v) { share[k] = v; renderShare(); }
     async function ensureFonts() { try { await Promise.all(['600', '700', '800'].map((w) => document.fonts.load(`${w} 40px Inter`))); } catch (e) {} }
     async function renderShare() {
-      const s = share;
+      const s = share, themeBg = s.bg === 'theme';
       const chip = (label, sel, js) => `<button type="button" onclick="${js}" aria-pressed="${sel}" class="px-3 py-2 rounded-xl text-[11px] font-bold border-2 ${sel ? 'border-brand-orange text-ink' : 'border-slate-700 text-slate-400'} bg-slate-800 transition">${label}</button>`;
       const grp = (title, body) => `<div><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">${title}</p><div class="flex flex-wrap gap-2">${body}</div></div>`;
       document.getElementById('share-opts').innerHTML =
         grp('Model', SHARE_MODELS.map(([k, n]) => chip(n, s.model === k, `setShare('model','${k}')`)).join('')) +
-        grp('Warna teks', chip('Putih', s.ink === 'white', "setShare('ink','white')") + chip('Hitam', s.ink === 'black', "setShare('ink','black')")) +
-        grp('Ukuran', chip('Kartu (pas)', s.size === 'card', "setShare('size','card')") + chip('Story 9:16', s.size === 'story', "setShare('size','story')")) +
+        grp('Latar', chip('Tema', themeBg, "setShare('bg','theme')") + chip('Transparan', !themeBg, "setShare('bg','transparent')")) +
+        (themeBg ? '' : grp('Warna teks', chip('Putih', s.ink === 'white', "setShare('ink','white')") + chip('Hitam', s.ink === 'black', "setShare('ink','black')"))) +
+        grp('Ukuran', chip('Kartu (pas)', s.size === 'card', "setShare('size','card')") + chip('Story 9:16', s.size === 'story', "setShare('size','story')") + chip('Kotak 1:1', s.size === 'square', "setShare('size','square')")) +
+        grp('Avg HR dan RPE', chip('Tampil', s.hr, "setShare('hr',true)") + chip('Sembunyi', !s.hr, "setShare('hr',false)")) +
         grp('Watermark app', chip('Tampil', s.mark, "setShare('mark',true)") + chip('Sembunyi', !s.mark, "setShare('mark',false)"));
-      const dark = s.ink === 'white';
+      const hasAlpha = !themeBg || s.size === 'card';
+      const dark = themeBg ? themeVis().dark : s.ink === 'white';
       const a = dark ? '#1f2937' : '#e5e7eb', b = dark ? '#374151' : '#f9fafb';
-      document.getElementById('share-prev').style.cssText = `background-color:${a};background-image:linear-gradient(45deg,${b} 25%,transparent 25%),linear-gradient(-45deg,${b} 25%,transparent 25%),linear-gradient(45deg,transparent 75%,${b} 75%),linear-gradient(-45deg,transparent 75%,${b} 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;border-radius:12px;padding:12px;display:flex;justify-content:center`;
+      document.getElementById('share-prev').style.cssText = hasAlpha
+        ? `background-color:${a};background-image:linear-gradient(45deg,${b} 25%,transparent 25%),linear-gradient(-45deg,${b} 25%,transparent 25%),linear-gradient(45deg,transparent 75%,${b} 75%),linear-gradient(-45deg,transparent 75%,${b} 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0;border-radius:12px;padding:12px;display:flex;justify-content:center`
+        : 'background:#0b0f19;border-radius:12px;padding:12px;display:flex;justify-content:center';
+      document.getElementById('share-note').textContent = !themeBg
+        ? 'PNG dengan latar transparan. Petak di pratinjau hanya penanda transparansi dan tidak ikut di file. Tempel sebagai stiker atau overlay di Story, CapCut, atau editor foto.'
+        : s.size === 'card' ? 'PNG kartu dengan latar sesuai tema aktif. Sudut kartu yang membulat transparan. Ganti tema di Profil untuk mengubah tampilannya.'
+        : 'PNG penuh dengan latar sesuai tema aktif, siap diunggah. Ganti tema di Profil untuk mengubah tampilannya.';
       await ensureFonts();
       drawShare(document.getElementById('share-canvas'), s);
     }
@@ -1313,112 +1331,214 @@ Notes: ${run.notes || '-'}`;
       const tight = document.createElement('canvas');
       drawModel(tight, s);
       const c = canvas.getContext('2d');
-      if (s.size === 'story') {
-        canvas.width = 1080; canvas.height = 1920;
-        c.clearRect(0, 0, 1080, 1920);
-        c.drawImage(tight, Math.round((1080 - tight.width) / 2), 1920 - tight.height - 260);
-      } else {
+      if (s.size === 'card') {
         canvas.width = tight.width; canvas.height = tight.height;
         c.clearRect(0, 0, tight.width, tight.height);
         c.drawImage(tight, 0, 0);
+        return;
       }
+      const W = 1080, H = s.size === 'story' ? 1920 : 1080, th = s.bg === 'theme';
+      canvas.width = W; canvas.height = H;
+      c.clearRect(0, 0, W, H);
+      if (th) themePage(c, W, H);
+      const k = Math.min(1, (W - 96) / tight.width, (H - (s.size === 'story' ? 520 : 120)) / tight.height);
+      const dw = tight.width * k, dh = tight.height * k;
+      const y = th ? (H - dh) / 2 + (s.size === 'story' ? 50 : 0) : (s.size === 'story' ? H - dh - 260 : (H - dh) / 2);
+      c.drawImage(tight, (W - dw) / 2, y, dw, dh);
     }
+
+    // ---------- Gambar: pembantu tema ----------
+    function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+    function glowAt(c, x, y, w, h, fx, fy, rxp, ryp, rgb, a, stop) {
+      c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+      const rx = Math.max(1, w * rxp), ry = Math.max(1, h * ryp);
+      c.translate(x + w * fx, y + h * fy); c.scale(1, ry / rx);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(Math.min(0.99, stop), `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},0)`);
+      c.fillStyle = g; c.fillRect(-rx * 3, -rx * 3, rx * 6, rx * 6);
+      c.restore();
+    }
+    function themeVis() {
+      const id = appData.theme, s = appData.accent.s;
+      return { id, p: appData.accent.p, s, dark: id !== 'light', hiS: id === 'light' ? s.map((v) => Math.round(v * 0.55)) : s };
+    }
+    function themePanel(c, x, y, w, h, r, strong) {
+      const T = themeVis(), pc = T.p.join(','), sc = T.hiS.join(',');
+      c.save();
+      rrect(c, x, y, w, h, r);
+      if (T.id === 'light') { c.shadowColor = 'rgba(15,23,42,.12)'; c.shadowBlur = 40; c.shadowOffsetY = 10; c.fillStyle = 'rgba(255,255,255,.7)'; }
+      else c.fillStyle = T.id === 'aurora' ? 'rgb(10,14,24)' : 'rgb(16,18,24)';
+      c.fill(); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+      rrect(c, x, y, w, h, r); c.clip();
+      if (T.id === 'aurora') {
+        if (strong) { glowAt(c, x, y, w, h, .88, 1.18, 1.1, .7, pc, .85, .74); glowAt(c, x, y, w, h, .88, 1.18, 1.1, .7, sc, .28, .46); glowAt(c, x, y, w, h, 0, 1.04, .6, .46, sc, .4, .72); }
+        else { glowAt(c, x, y, w, h, .88, 1.18, 1.1, .7, pc, .5, .7); glowAt(c, x, y, w, h, 0, 1.04, .6, .46, sc, .26, .72); }
+      } else if (T.id === 'light') {
+        glowAt(c, x, y, w, h, .9, 1.15, 1.1, .7, pc, .24, .7); glowAt(c, x, y, w, h, .05, 1, .6, .46, sc, .16, .72);
+      }
+      c.restore();
+      c.save(); rrect(c, x, y, w, h, r); c.lineWidth = 3;
+      c.strokeStyle = T.id === 'aurora' ? 'rgba(255,255,255,.14)' : T.id === 'obsidian' ? 'rgb(38,38,46)' : 'rgba(255,255,255,.95)';
+      c.stroke(); c.restore();
+    }
+    function themePage(c, w, h) {
+      const T = themeVis(), pc = T.p.join(','), sc = T.hiS.join(',');
+      c.save();
+      c.fillStyle = T.id === 'aurora' ? '#05070D' : T.id === 'obsidian' ? '#050608' : '#EEF2F8';
+      c.fillRect(0, 0, w, h);
+      if (T.id === 'aurora') { glowAt(c, 0, 0, w, h, .5, -.06, 1, .38, pc, .3, .72); glowAt(c, 0, 0, w, h, 1, .8, .7, .3, sc, .12, .7); glowAt(c, 0, 0, w, h, 0, 1, .7, .3, pc, .14, .7); }
+      else if (T.id === 'light') { glowAt(c, 0, 0, w, h, .08, -.06, .9, .38, pc, .24, .7); glowAt(c, 0, 0, w, h, 1, .26, .8, .36, sc, .2, .7); }
+      c.restore();
+    }
+
     function drawModel(cv, s) {
-      const d = s.d, W = 1080, white = s.ink === 'white';
-      const pc = appData.accent.p, sc = appData.accent.s;
-      const INK = white ? '#FFFFFF' : '#0B0F19';
-      const rgbIn = (a) => (white ? `rgba(255,255,255,${a})` : `rgba(11,15,25,${a})`);
-      const HI = white ? `rgb(${sc})` : `rgb(${pc})`;
-      const SH = white ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.55)';
-      const PANEL = white ? 'rgba(5,7,13,.6)' : 'rgba(255,255,255,.62)';
+      const d = s.d, W = 1080, T = themeVis(), th = s.bg === 'theme';
+      const dark = th ? T.dark : s.ink === 'white';
+      const base = dark ? '248,250,252' : '11,15,25';
+      const INK = `rgb(${base})`, rgbIn = (a) => `rgba(${base},${a})`;
+      const PC = `rgb(${T.p})`, SC = `rgb(${th ? T.hiS : T.s})`;
+      const HI = th ? SC : dark ? `rgb(${T.s})` : PC;
+      const wantPanel = th || ['card', 'compare', 'badge'].includes(s.model);
+      const SH = dark ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.55)', useSh = !wantPanel;
       const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-      const f = (w, px) => `${w} ${px}px ${FONT}`;
+      const f = (w, px, it) => `${it ? 'italic ' : ''}${w} ${px}px ${FONT}`;
       const km = fmtKm(d.real.km), pace = d.real.paceStr || '-', dur = d.real.dur ? fmtDurSec(d.real.dur) : '-';
-      const hr = d.real.hr ? String(d.real.hr) : '', zone = d.real.zone || '';
+      const hr = s.hr && d.real.hr ? String(d.real.hr) : '', zone = d.real.zone || '';
       const pct = d.planKm > 0 ? Math.floor((d.real.km / d.planKm) * 100 + 1e-9) : null;
       const delta = d.planKm > 0 ? d.real.km - d.planKm : null;
       const deltaTxt = delta === null ? 'di luar jadwal' : `${delta >= 0 ? '+' : ''}${fmtKm(delta)} km dari jadwal`;
       const badge = pct === null ? 'DI LUAR RENCANA' : pct >= 80 ? 'SELESAI' : 'SEBAGIAN';
       const title = (d.title || 'LARI').toUpperCase();
-      const heights = { ring: 560, compare: 900, badge: 300 };
+      const paceTxt = pace !== '-' ? pace + '/km' : '-';
       const stackRows = [['JARAK', km, 'km'], ['PACE', pace, pace !== '-' ? '/km' : ''], ['DURASI', dur, '']];
       if (hr) stackRows.push(['AVG HR', hr, 'bpm']); else if (zone) stackRows.push(['ZONA', zone, '']);
+      const cellItems = s.hr ? [['Durasi', dur], ['Avg HR', hr ? hr + ' bpm' : '-'], ['RPE', d.real.rpe ? d.real.rpe + '/10' : '-']] : [['Durasi', dur], ['Zona', zone || '-']];
+      const heights = { card: 1150, poster: 1350, ring: 560, compare: 900, badge: 300 };
       cv.width = W;
       cv.height = s.model === 'stack' ? 130 + stackRows.length * 230 + 70 : heights[s.model];
       const H = cv.height, c = cv.getContext('2d');
-      const txt = (t, x, y, font, color, align = 'left', shadow = true) => {
+      const TX = (t, x, y, font, color, align = 'left') => {
         c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic';
-        c.shadowColor = shadow ? SH : 'transparent'; c.shadowBlur = shadow ? 14 : 0; c.shadowOffsetY = shadow ? 3 : 0;
+        c.shadowColor = useSh ? SH : 'transparent'; c.shadowBlur = useSh ? 14 : 0; c.shadowOffsetY = useSh ? 3 : 0;
         c.fillText(t, x, y);
         c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
       };
       const wid = (t, font) => { c.font = font; return c.measureText(t).width; };
-      const rr = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-      const panel = (r) => { rr(4, 4, W - 8, H - 8, r); c.fillStyle = PANEL; c.fill(); c.lineWidth = 3; c.strokeStyle = rgbIn(0.25); c.stroke(); };
-      const fit = (t, px, wgt, maxW) => { let z = px; while (z > 60 && wid(t, f(wgt, z)) > maxW) z -= 8; return z; };
-      const mark = (x, y, align) => { if (s.mark) txt('PONPROJ RUNNING', x, y, f(700, 28), rgbIn(0.7), align); };
-      const cell = (x, y, w, h, label, value) => {
-        rr(x, y, w, h, 28); c.lineWidth = 3; c.strokeStyle = rgbIn(0.85); c.stroke();
-        txt(label, x + w / 2, y + 44, f(600, 28), rgbIn(0.7), 'center', false);
-        txt(value, x + w / 2, y + 94, f(800, 46), INK, 'center', false);
-      };
-
-      if (s.model === 'ring') {
-        txt(title, 40, 74, f(700, 46), HI);
-        txt(d.dateLabel, W - 40, 74, f(600, 40), rgbIn(0.75), 'right');
-        const cx = 230, cy = 320, r = 150;
-        c.lineWidth = 36; c.lineCap = 'round';
+      const fit = (t, px, wgt, maxW, it) => { let z = px; while (z > 50 && wid(t, f(wgt, z, it)) > maxW) z -= 6; return z; };
+      const mark = (x, y, align) => { if (s.mark) TX('PONPROJ RUNNING', x, y, f(700, 28), rgbIn(0.7), align); };
+      const SUB = dark ? 'rgba(5,7,13,.55)' : 'rgba(255,255,255,.7)';
+      const ring = (cx, cy, r, lw) => {
+        c.save(); c.lineWidth = lw; c.lineCap = 'round';
         c.strokeStyle = rgbIn(0.25); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
         const frac = pct === null ? 1 : Math.min(1, pct / 100);
         if (frac > 0) {
-          c.strokeStyle = pct === null ? `rgb(${pc})` : HI; c.shadowColor = SH; c.shadowBlur = 12;
+          c.strokeStyle = pct === null ? PC : HI;
+          if (useSh) { c.shadowColor = SH; c.shadowBlur = 12; }
           c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); c.stroke();
-          c.shadowBlur = 0; c.shadowColor = 'transparent';
         }
-        txt(pct === null ? 'EXTRA' : pct + '%', cx, cy + 14, f(800, pct === null ? 70 : 84), INK, 'center');
-        txt(pct === null ? 'tambahan' : 'dari jadwal', cx, cy + 64, f(600, 30), rgbIn(0.75), 'center');
+        c.restore();
+      };
+      const pill = (right, cy, text, fill, color) => {
+        const bw = wid(text, f(800, 30)) + 56;
+        rrect(c, right - bw, cy - 30, bw, 60, 30); c.fillStyle = fill; c.fill();
+        TX(text, right - bw / 2, cy + 11, f(800, 30), color, 'center');
+      };
+      const badgeFill = pct === null ? '#EC4899' : pct >= 80 ? SC : '#FBBF24', badgeInk = pct === null ? '#FFFFFF' : '#000000';
+      const cellRow = (x, y, w, h, items) => {
+        const gap = 24, cw = (w - gap * (items.length - 1)) / items.length;
+        items.forEach(([l, v], i) => {
+          const cx = x + i * (cw + gap);
+          rrect(c, cx, y, cw, h, 28); c.lineWidth = 3; c.strokeStyle = rgbIn(0.85); c.stroke();
+          TX(l, cx + cw / 2, y + 44, f(600, 28), rgbIn(0.7), 'center');
+          TX(v, cx + cw / 2, y + 94, f(800, fit(v, 46, 800, cw - 24)), INK, 'center');
+        });
+      };
+      // latar kartu
+      if (th) themePanel(c, 4, 4, W - 8, H - 8, s.model === 'badge' ? 70 : 56, s.model === 'card' || s.model === 'poster');
+      else if (wantPanel) { rrect(c, 4, 4, W - 8, H - 8, s.model === 'badge' ? 70 : 56); c.fillStyle = dark ? 'rgba(5,7,13,.6)' : 'rgba(255,255,255,.62)'; c.fill(); c.lineWidth = 3; c.strokeStyle = rgbIn(0.25); c.stroke(); }
+
+      if (s.model === 'card') {
+        TX(title, 56, 122, f(700, 46), PC);
+        pill(W - 56, 96, badge, badgeFill, badgeInk);
+        TX(d.dateLabel, 56, 172, f(600, 34), rgbIn(0.7));
+        ring(226, 430, 150, 34);
+        TX(pct === null ? 'EXTRA' : pct + '%', 226, 446, f(800, pct === null ? 68 : 82), INK, 'center');
+        TX(pct === null ? 'tambahan' : 'dari jadwal', 226, 496, f(600, 28), rgbIn(0.7), 'center');
+        const x0 = 440, xr = x0 + 210;
+        TX('JARAK', x0, 330, f(700, 32), PC);
+        TX('Jadwal', x0, 376, f(600, 28), rgbIn(0.7));
+        TX(d.planKm > 0 ? fmtKm(d.planKm) + ' km' : d.rest ? 'Rest' : '-', x0, 432, f(700, 52, true), PC);
+        TX('Realisasi', xr, 376, f(700, 28), SC);
+        const kz = fit(km, 150, 800, 1024 - xr - 110, true);
+        TX(km, xr, 452, f(800, kz, true), INK);
+        TX('km', xr + wid(km, f(800, kz, true)) + 12, 452, f(700, 44), rgbIn(0.8));
+        TX(deltaTxt, x0, 522, f(700, 38), SC);
+        c.fillStyle = SC; c.fillRect(x0, 534, wid(deltaTxt, f(700, 38)), 3);
+        const py = 630, ph = 330, pw = 472;
+        [['JADWAL', 56, d.planPace ? d.planPace + '/km' : '-', d.planZone || '-', false], ['REALISASI', 552, paceTxt, zone || '-', true]].forEach(([lab, px, pv, zv, real]) => {
+          rrect(c, px, py, pw, ph, 30); c.fillStyle = SUB; c.fill();
+          c.lineWidth = real ? 6 : 3; c.strokeStyle = real ? PC : SC; c.stroke();
+          TX(lab, px + 36, py + 70, f(700, 32), real ? SC : PC);
+          TX('Pace', px + 36, py + 128, f(600, 28), rgbIn(0.65));
+          TX(pv, px + 36, py + 196, f(real ? 800 : 700, fit(pv, real ? 72 : 56, real ? 800 : 700, pw - 72)), real ? INK : rgbIn(0.8));
+          TX('Zona', px + 36, py + 246, f(600, 28), rgbIn(0.65));
+          TX(zv, px + 36, py + 308, f(real ? 800 : 700, fit(zv, real ? 64 : 52, real ? 800 : 700, pw - 72)), real ? INK : rgbIn(0.8));
+        });
+        cellRow(56, 988, W - 112, 112, cellItems);
+        mark(W / 2, 1136, 'center');
+      } else if (s.model === 'poster') {
+        TX(title, 64, 120, f(700, 56), HI);
+        TX(d.dateLabel, W - 64, 120, f(600, 44), rgbIn(0.75), 'right');
+        ring(540, 470, 250, 52);
+        TX(pct === null ? 'EXTRA' : pct + '%', 540, 500, f(800, pct === null ? 112 : 138), INK, 'center');
+        TX(pct === null ? 'tambahan' : 'dari jadwal', 540, 560, f(600, 42), rgbIn(0.75), 'center');
+        const kz = fit(km, 250, 800, 640), kw = wid(km, f(800, kz)), uw = wid('km', f(700, 90));
+        const sx = (W - (kw + 20 + uw)) / 2;
+        TX(km, sx, 1000, f(800, kz), INK); TX('km', sx + kw + 20, 1000, f(700, 90), rgbIn(0.8));
+        TX(d.planKm > 0 ? `Jadwal ${fmtKm(d.planKm)} km   ${deltaTxt.split(' km')[0]} km` : 'di luar jadwal', 540, 1074, f(700, 50), HI, 'center');
+        const stats = [['PACE', pace], ['DURASI', dur], hr ? ['AVG HR', hr] : ['ZONA', zone || '-']];
+        stats.forEach(([l, v], i) => { const cx = 180 + i * 360; TX(l, cx, 1166, f(700, 34), rgbIn(0.7), 'center'); TX(v, cx, 1252, f(800, fit(v, 84, 800, 320)), INK, 'center'); });
+        mark(W / 2, 1318, 'center');
+      } else if (s.model === 'ring') {
+        TX(title, 40, 74, f(700, 46), HI);
+        TX(d.dateLabel, W - 40, 74, f(600, 40), rgbIn(0.75), 'right');
+        ring(230, 320, 150, 36);
+        TX(pct === null ? 'EXTRA' : pct + '%', 230, 334, f(800, pct === null ? 70 : 84), INK, 'center');
+        TX(pct === null ? 'tambahan' : 'dari jadwal', 230, 384, f(600, 30), rgbIn(0.75), 'center');
         const x0 = 440, kz = fit(km, 200, 800, 440);
-        txt('JARAK', x0, 200, f(700, 34), rgbIn(0.75));
-        txt(km, x0, 350, f(800, kz), INK);
-        txt('km', x0 + wid(km, f(800, kz)) + 16, 350, f(700, 64), rgbIn(0.8));
-        txt(d.planKm > 0 ? `Jadwal ${fmtKm(d.planKm)} km   ${delta >= 0 ? '+' : ''}${fmtKm(delta)}` : 'di luar jadwal', x0, 414, f(700, 44), HI);
-        txt(`${pace}${pace !== '-' ? ' /km' : ''}   •   ${dur}`, x0, 492, f(700, 54), INK);
+        TX('JARAK', x0, 200, f(700, 34), rgbIn(0.75));
+        TX(km, x0, 350, f(800, kz), INK);
+        TX('km', x0 + wid(km, f(800, kz)) + 16, 350, f(700, 64), rgbIn(0.8));
+        TX(d.planKm > 0 ? `Jadwal ${fmtKm(d.planKm)} km   ${delta >= 0 ? '+' : ''}${fmtKm(delta)}` : 'di luar jadwal', x0, 414, f(700, 44), HI);
+        TX(`${pace}${pace !== '-' ? ' /km' : ''}   •   ${dur}`, x0, 492, f(700, 54), INK);
         mark(W - 40, H - 28, 'right');
       } else if (s.model === 'stack') {
-        txt(title, 40, 78, f(700, 48), HI);
-        txt(d.dateLabel, W - 40, 78, f(600, 40), rgbIn(0.75), 'right');
+        TX(title, 40, 78, f(700, 48), HI);
+        TX(d.dateLabel, W - 40, 78, f(600, 40), rgbIn(0.75), 'right');
         stackRows.forEach(([l, v, u], i) => {
           const y = 130 + i * 230, z = fit(v, 160, 800, 720);
-          txt(l, 40, y + 46, f(700, 40), rgbIn(0.75));
-          txt(v, 40, y + 186, f(800, z), INK);
-          if (u) txt(u, 40 + wid(v, f(800, z)) + 18, y + 186, f(700, 56), rgbIn(0.8));
+          TX(l, 40, y + 46, f(700, 40), rgbIn(0.75));
+          TX(v, 40, y + 186, f(800, z), INK);
+          if (u) TX(u, 40 + wid(v, f(800, z)) + 18, y + 186, f(700, 56), rgbIn(0.8));
         });
         mark(W - 40, H - 28, 'right');
       } else if (s.model === 'compare') {
-        panel(56);
-        txt(title, 56, 112, f(700, 46), HI, 'left', false);
-        const bw = wid(badge, f(800, 30)) + 56;
-        rr(W - 56 - bw, 66, bw, 60, 30); c.fillStyle = HI; c.fill();
-        txt(badge, W - 56 - bw / 2, 108, f(800, 30), white ? '#000000' : '#FFFFFF', 'center', false);
-        txt(d.dateLabel, 56, 160, f(600, 32), rgbIn(0.7), 'left', false);
+        TX(title, 56, 112, f(700, 46), HI);
+        pill(W - 56, 96, badge, HI, dark ? '#000000' : '#FFFFFF');
+        TX(d.dateLabel, 56, 160, f(600, 32), rgbIn(0.7));
         const L = 56, R = 570;
-        txt('JADWAL', L, 232, f(700, 34), rgbIn(0.7), 'left', false);
-        txt('REALISASI', R, 232, f(700, 34), HI, 'left', false);
-        const plan = [[`${d.planKm > 0 ? fmtKm(d.planKm) + ' km' : d.rest ? 'Rest' : '-'}`, `${km} km`], [d.planPace ? d.planPace + '/km' : '-', pace !== '-' ? pace + '/km' : '-'], [d.planZone || '-', zone || '-']];
+        TX('JADWAL', L, 232, f(700, 34), rgbIn(0.7)); TX('REALISASI', R, 232, f(700, 34), HI);
+        const plan = [[d.planKm > 0 ? fmtKm(d.planKm) + ' km' : d.rest ? 'Rest' : '-', `${km} km`], [d.planPace ? d.planPace + '/km' : '-', paceTxt], [d.planZone || '-', zone || '-']];
         ['Jarak', 'Pace', 'Zona'].forEach((l, i) => {
           const y = 292 + i * 140;
-          txt(l, L, y, f(600, 30), rgbIn(0.65), 'left', false);
-          txt(plan[i][0], L, y + 66, f(700, fit(plan[i][0], 60, 700, 440)), rgbIn(0.85), 'left', false);
-          txt(l, R, y, f(600, 30), rgbIn(0.65), 'left', false);
-          txt(plan[i][1], R, y + 70, f(800, fit(plan[i][1], 74, 800, 440)), INK, 'left', false);
+          TX(l, L, y, f(600, 30), rgbIn(0.65)); TX(plan[i][0], L, y + 66, f(700, fit(plan[i][0], 60, 700, 440)), rgbIn(0.85));
+          TX(l, R, y, f(600, 30), rgbIn(0.65)); TX(plan[i][1], R, y + 70, f(800, fit(plan[i][1], 74, 800, 440)), INK);
         });
-        txt(deltaTxt, L, 736, f(700, 42), HI, 'left', false);
-        const cw = (W - 112 - 48) / 3;
-        cell(L, 764, cw, 112, 'Durasi', dur); cell(L + cw + 24, 764, cw, 112, 'Avg HR', hr ? hr + ' bpm' : '-'); cell(L + 2 * (cw + 24), 764, cw, 112, 'RPE', d.real.rpe ? d.real.rpe + '/10' : '-');
+        TX(deltaTxt, L, 736, f(700, 42), HI);
+        cellRow(L, 764, W - 112, 112, cellItems);
         mark(W - 56, 160, 'right');
       } else {
-        panel(70);
-        txt(`${title}   •   ${d.dateLabel}`, 56, 86, f(700, 36), rgbIn(0.75), 'left', false);
+        TX(`${title}   •   ${d.dateLabel}`, 56, 86, f(700, 36), rgbIn(0.75));
         mark(W - 56, 86, 'right');
         const parts = [[km, 'km', 120], ...(pace !== '-' ? [[pace, '/km', 84]] : []), [dur, '', 84]];
         const gap = 54;
@@ -1426,8 +1546,8 @@ Notes: ${run.notes || '-'}`;
         const k = Math.min(1, (W - 112) / total(1));
         let x = 56;
         parts.forEach(([v, u, z], i) => {
-          txt(v, x, 232, f(800, z * k), INK, 'left', false); x += wid(v, f(800, z * k));
-          if (u) { txt(' ' + u, x, 232, f(700, z * 0.5 * k), rgbIn(0.75), 'left', false); x += wid(' ' + u, f(700, z * 0.5 * k)); }
+          TX(v, x, 232, f(800, z * k), INK); x += wid(v, f(800, z * k));
+          if (u) { TX(' ' + u, x, 232, f(700, z * 0.5 * k), rgbIn(0.75)); x += wid(' ' + u, f(700, z * 0.5 * k)); }
           if (i < parts.length - 1) { c.fillStyle = rgbIn(0.3); c.fillRect(x + gap / 2 - 1.5, 150, 3, 100); x += gap; }
         });
       }
