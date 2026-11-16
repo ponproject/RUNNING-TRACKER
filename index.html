@@ -157,6 +157,7 @@
           <button onclick="cancelEdit(); switchTab('dashboard')" class="text-xs text-slate-400 hover:text-ink">Tutup formulir</button>
         </div>
 
+        <button type="button" onclick="openStrength(localISO(new Date()))" class="w-full border border-slate-700 hover:border-brand-orange text-slate-300 font-bold py-2 rounded-xl transition text-xs"><i class="fa-solid fa-dumbbell"></i> CATAT STRENGTH TRAINING</button>
         <input type="hidden" id="edit-mode-id" value="">
 
         <div>
@@ -251,7 +252,7 @@
 
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700">
         <div class="flex items-center justify-between mb-2 border-b border-slate-700 pb-2">
-          <h2 class="text-sm font-bold text-ink flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-brand-orange"></i> Riwayat Lari</h2>
+          <h2 class="text-sm font-bold text-ink flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-brand-orange"></i> Riwayat Latihan</h2>
           <button onclick="switchTab('log')" class="text-[10px] font-bold bg-brand-orange text-onp px-2.5 py-1 rounded-lg">+ CATAT</button>
         </div>
         <div id="history-list"></div>
@@ -307,6 +308,7 @@
         <h3 class="text-pink-400 font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-code-compare"></i> Perubahan Program dari ChatGPT</h3>
         <p class="text-[11px] text-slate-400 leading-relaxed">Kalau ChatGPT mengubah sebagian program, minta hanya minggu yang berubah, lalu terapkan di sini. Minggu lain dan catatan lari tidak tersentuh.</p>
         <button onclick="copyUpdatePrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT PERUBAHAN</button>
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300"><label class="flex items-center gap-2"><input type="checkbox" id="ask-strength"> Minta jadwal Strength Training</label><select id="ask-strength-n" aria-label="Jumlah sesi strength per minggu" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-ink text-[11px]"><option value="1">1x / minggu</option><option value="2" selected>2x / minggu</option><option value="3">3x / minggu</option></select></div>
         <textarea id="json-update-input" rows="3" placeholder='{"weeks": [{"week": 6, ...}]}' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-pink-400 text-[10px] font-mono focus:border-pink-400 focus:outline-none"></textarea>
         <label class="flex items-start gap-2 text-[11px] text-slate-400 leading-snug"><input type="checkbox" id="lock-realized" checked class="mt-0.5"><span>Kunci sesi yang sudah terealisasi: jadwal dan catatannya tidak ikut berubah saat program diperbarui (berlaku juga untuk Simpan Rencana).</span></label>
         <button onclick="applyPlanUpdate()" class="w-full bg-pink-500 hover:brightness-110 text-white font-black py-2.5 rounded-xl transition text-xs">TERAPKAN PERUBAHAN</button>
@@ -340,6 +342,23 @@
       <p id="app-version" class="text-center text-[10px] text-slate-500 pb-2"></p>
     </section>
   </main>
+
+  <!-- STRENGTH TRAINING -->
+  <div id="strength-modal" class="hidden fixed inset-0 flex items-end justify-center bg-black/75" style="z-index:60" onclick="if(event.target===this)closeStrength()">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-3xl p-4 space-y-3" style="max-height:94vh;overflow-y:auto" role="dialog" aria-modal="true" aria-label="Catat strength training">
+      <div class="flex items-center justify-between"><h3 id="st-title" class="text-sm font-black text-ink">Catat Strength Training</h3><button onclick="closeStrength()" class="text-slate-400 hover:text-ink text-xl leading-none px-2" aria-label="Tutup">&times;</button></div>
+      <p id="st-plan" class="text-[11px] text-slate-400 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase" for="st-date">Tanggal</label><input type="date" id="st-date" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-ink text-sm"></div>
+        <div><label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase" for="st-dur">Durasi (menit)</label><input type="number" id="st-dur" min="1" placeholder="30" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-ink text-sm"></div>
+      </div>
+      <div><label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase" for="st-rpe">RPE (1-10)</label><select id="st-rpe" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-ink text-sm"><option value="">Pilih RPE...</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div>
+      <div><label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase" for="st-moves">Gerakan yang dilakukan (satu per baris)</label><textarea id="st-moves" rows="4" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-ink text-sm"></textarea></div>
+      <div><label class="block text-[11px] text-slate-400 mb-1 font-bold uppercase" for="st-notes">Catatan</label><textarea id="st-notes" rows="2" placeholder="Beban, kondisi lutut, dan lain-lain" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-ink text-sm"></textarea></div>
+      <div class="grid grid-cols-2 gap-2"><button onclick="saveStrength()" class="bg-brand-orange hover:brightness-110 text-onp font-bold py-2.5 rounded-xl text-xs">SIMPAN</button><button onclick="copyStrengthReport()" class="bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2.5 rounded-xl text-xs">SALIN LAPORAN</button></div>
+      <button id="st-del" onclick="deleteStrength()" class="hidden w-full bg-red-900/40 hover:bg-red-900/60 text-red-400 font-bold py-2 rounded-xl text-xs border border-red-900/50">Hapus catatan strength ini</button>
+    </div>
+  </div>
 
   <!-- BAGIKAN SEBAGAI GAMBAR -->
   <div id="share-modal" class="hidden fixed inset-0 flex items-end justify-center bg-black/75" style="z-index:60" onclick="if(event.target===this)closeShare()">
@@ -396,7 +415,7 @@
 
     // ---------- Data ----------
     const DB_KEY = 'ponproj_hm_tracker_v9';
-    const APP_VERSION = '2026.11.13-a (tema Aurora)';
+    const APP_VERSION = '2026.11.14-a (tema Aurora)';
     const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const cl = (v) => { const s = String(v ?? '').trim(); return s === '-' ? '' : s; };
@@ -410,10 +429,12 @@
         theme: THEMES[d.theme] ? d.theme : 'aurora',
         hrMax: parseInt(d.hrMax) > 100 ? parseInt(d.hrMax) : 0,
         lastBackup: typeof d.lastBackup === 'string' ? d.lastBackup : '',
+        strength: Array.isArray(d.strength) ? d.strength : [],
         reminder: { on: !!(d.reminder && d.reminder.on), hour: d.reminder && Number.isInteger(d.reminder.hour) && d.reminder.hour >= 0 && d.reminder.hour <= 23 ? d.reminder.hour : 19 },
         accent: acc
       };
       o.runs.forEach((r) => { if (!r.id) r.id = uid(); });
+      o.strength.forEach((l) => { if (!l.id) l.id = uid(); });
       return o;
     }
     function loadData() {
@@ -437,12 +458,12 @@ Struktur wajib:
       "longRunKm": 10,
       "focus": "Recovery dan stabilisasi...",
       "sessions": [
-        {"day": 1, "type": "easy|tempo|interval|long|rest", "title": "Easy Run", "km": 5, "pace": "7:00", "zone": "Zona 2", "note": "..."}
+        {"day": 1, "type": "easy|tempo|interval|long|strength|rest", "title": "Easy Run", "km": 5, "pace": "7:00", "zone": "Zona 2", "note": "..."}
       ]
     }
   ]
 }
-day 1 adalah Senin. Hari istirahat pakai type "rest" dan km 0. Analisa catatan laporan sebelumnya untuk menyesuaikan beban minggu ini.`;
+day 1 adalah Senin. Hari istirahat pakai type "rest" dan km 0. Analisa catatan laporan sebelumnya untuk menyesuaikan beban minggu ini. Sesi Strength Training (hanya jika saya minta): type "strength", km 0, durationMin (menit), exercises (daftar gerakan dengan set x repetisi), jangan di hari tempo, interval, atau long run.`;
 
     const HISTORY_PROMPT = `Buatkan rekap riwayat lari yang telah saya jalankan ke dalam format JSON Array. Berikan output HANYA JSON baku, tanpa teks apapun.
 Format Wajib:
@@ -455,8 +476,9 @@ Format Wajib:
 Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
 
     const PROMPT_UPDATE = `Berdasarkan laporan lari terbaru dan rekomendasimu, tulis HANYA bagian program yang berubah dalam format JSON di bawah (tanpa penjelasan, tanpa startDate). Tulis hanya minggu yang berubah, dan untuk tiap minggu tulis SEMUA sesi minggu itu (versi terbaru). Minggu yang tidak berubah jangan ditulis. Boleh tambahkan race, raceDate, atau goal kalau ikut berubah.
-{"weeks":[{"week":6,"targetKm":28,"longRunKm":12,"focus":"alasan perubahan singkat","sessions":[{"day":1,"type":"easy|tempo|interval|long|rest","title":"","km":0,"pace":"7:00","zone":"Zona 2","note":""}]}]}
-day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
+{"weeks":[{"week":6,"targetKm":28,"longRunKm":12,"focus":"alasan perubahan singkat","sessions":[{"day":1,"type":"easy|tempo|interval|long|strength|rest","title":"","km":0,"pace":"7:00","zone":"Zona 2","durationMin":0,"exercises":[],"note":""}]}]}
+day 1 = Senin. Hari istirahat pakai type "rest" dan km 0. Sesi Strength Training: type "strength", km 0, durationMin (menit), exercises (daftar gerakan dengan set x repetisi); untuk sesi lari, durationMin dan exercises boleh dihilangkan.`;
+    const strengthAsk = (n) => `\nTambahan permintaan: tambahkan ${n} sesi Strength Training per minggu untuk semua minggu yang belum lewat, di hari yang sebelumnya Rest. Jangan taruh di hari tempo, interval, atau long run, dan hindari sehari sebelum long run. Tiap sesi strength: type "strength", title (mis. "Strength A: kaki dan core"), km 0, durationMin (25 sampai 40), exercises (5 sampai 7 gerakan lengkap dengan set x repetisi, mis. "Squat 3x10"), zone "-", dan note singkat soal fokus dan beban. Sesuaikan beban dengan fase latihan lari minggu itu (lebih ringan di minggu puncak dan taper). Karena sesi ini mengubah hari yang sebelumnya Rest, tulis SEMUA sesi minggu itu (lari dan strength) di JSON.`;
 
     let weeklyChartInstance = null;
     let lastReportText = '';
@@ -631,7 +653,7 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       const ses = (wk.sessions || []).find((s) => getDateForSession(plan.startDate, wkNum, s.day) === todayStr);
       const todays = appData.runs.filter((r) => r.date === todayStr);
       document.getElementById('dash-week-label').innerText = `Minggu Ke-${wkNum} • ${todayLocal().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })}`;
-      document.getElementById('dash-today-session').innerHTML = todayCardHTML(ses, todays.length ? summarizeRuns(todays) : null);
+      document.getElementById('dash-today-session').innerHTML = ses && ses.type === 'strength' ? strengthCardHTML(ses, strengthOn(todayStr), todays, todayStr) : todayCardHTML(ses, todays.length ? summarizeRuns(todays) : null);
       updateWeeklyChart(plan);
     }
 
@@ -793,6 +815,7 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
     const detailBox = (did, runs, schedNote) => `<div id="${did}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-3 bg-slate-950/40 p-3 rounded-lg font-mono">${runs.map((r) => runDetailHTML(r, schedNote)).join('')}</div>`;
 
     function sessionRow(plan, week, s) {
+      if (s.type === 'strength') return strengthRow(plan, week, s);
       const dDate = getDateForSession(plan.startDate, week.week, s.day);
       const runsOn = appData.runs.filter((r) => r.date === dDate);
       const has = runsOn.length > 0, rest = s.type === 'rest';
@@ -809,6 +832,8 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
         const sub = extra ? 'lari di luar rencana' : s.km > 0 ? `rencana ${fmtKm(s.km)} km (${d >= 0 ? '+' : ''}${fmtKm(d)})${partial ? ' • sebagian' : ''}` : 'selesai';
         right = `<p class="text-sm font-black text-brand-lime">${fmtKm(real.km)} km</p><p class="text-[9px] ${extra ? 'text-pink-400' : 'text-slate-400'}">${esc(sub)}</p>`;
       } else right = `<p class="text-[10px] text-slate-400 font-medium">${esc(cl(s.pace) || '-')}</p>`;
+      const strHere = strengthOn(dDate);
+      if (strHere.length) right += `<p class="text-[9px] text-pink-400">+ strength ${strHere.reduce((a, l) => a + (parseInt(l.dur) || 0), 0)} mnt</p>`;
       const head = has ? `class="flex justify-between items-center cursor-pointer hover:bg-slate-800/60 transition rounded-lg p-1 -mx-1" onclick="toggleSessionDetail('${did}')"` : 'class="flex justify-between items-center"';
       return `<div class="py-2.5 border-b border-slate-700/50 last:border-0">
         <div ${head}>
@@ -822,16 +847,129 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       </div>`;
     }
     function extraRow(week, date) {
-      const rs = appData.runs.filter((r) => r.date === date), real = summarizeRuns(rs);
+      const rs = appData.runs.filter((r) => r.date === date), sl = strengthOn(date);
+      const real = rs.length ? summarizeRuns(rs) : null, sdur = sl.reduce((a, l) => a + (parseInt(l.dur) || 0), 0);
       const did = `detail-x-${week.week}-${date}`;
+      const title = rs.length && sl.length ? 'Lari dan strength di luar jadwal' : rs.length ? 'Lari di luar jadwal' : 'Strength di luar jadwal';
+      const right = real ? `<p class="text-sm font-black text-brand-lime">${fmtKm(real.km)} km</p><p class="text-[9px] text-slate-400">${sl.length ? '+ strength ' + sdur + ' mnt' : 'tidak ada di rencana'}</p>` : `<p class="text-sm font-black text-brand-lime">${sdur} mnt</p><p class="text-[9px] text-slate-400">tidak ada di rencana</p>`;
       return `<div class="py-2.5 border-b border-slate-700/50 last:border-0">
         <div class="flex justify-between items-center cursor-pointer hover:bg-slate-800/60 transition rounded-lg p-1 -mx-1" onclick="toggleSessionDetail('${did}')">
-          <div class="flex items-center gap-3"><div class="w-5 h-5 rounded bg-pink-500 flex items-center justify-center text-white text-[10px]"><i class="fa-solid fa-bolt"></i></div>
-            <div><p class="text-xs font-bold text-ink">Lari di luar jadwal <i class="fa-solid fa-chevron-down text-[9px] text-brand-lime ml-1"></i></p><p class="text-[9px] text-pink-400 font-bold uppercase tracking-wider">${esc(weekdayLabel(date))}</p></div></div>
-          <div class="text-right"><p class="text-sm font-black text-brand-lime">${fmtKm(real.km)} km</p><p class="text-[9px] text-slate-400">tidak ada di rencana</p></div>
+          <div class="flex items-center gap-3"><div class="w-5 h-5 rounded bg-pink-500 flex items-center justify-center text-white text-[10px]"><i class="fa-solid ${rs.length ? 'fa-bolt' : 'fa-dumbbell'}"></i></div>
+            <div><p class="text-xs font-bold text-ink">${title} <i class="fa-solid fa-chevron-down text-[9px] text-brand-lime ml-1"></i></p><p class="text-[9px] text-pink-400 font-bold uppercase tracking-wider">${esc(weekdayLabel(date))}</p></div></div>
+          <div class="text-right">${right}</div>
         </div>
-        ${detailBox(did, rs)}
+        <div id="${did}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-3 bg-slate-950/40 p-3 rounded-lg font-mono">${rs.map((r) => runDetailHTML(r)).join('')}${sl.map((l) => strengthLogHTML(l)).join('')}</div>
       </div>`;
+    }
+
+    // ---------- Strength Training ----------
+    const strengthOn = (date) => appData.strength.filter((l) => l.date === date);
+    const durOf = (s) => Number(s.durationMin || s.duration) || 0;
+    const movesOf = (s) => (Array.isArray(s.exercises) ? s.exercises.map(String).filter(Boolean) : s.exercises ? String(s.exercises).split(/\n|;/).map((x) => x.trim()).filter(Boolean) : []);
+    let todayMovesOpen = false;
+    function strengthLogHTML(l) {
+      return `<div class="space-y-1.5">
+        <div class="flex justify-between items-center text-brand-lime font-bold text-[10px]"><span><i class="fa-solid fa-dumbbell"></i> Strength (${esc(l.date)}):</span>
+          <button onclick="openStrength('${esc(l.date)}','${esc(l.id)}')" class="bg-brand-orange text-onp px-2 py-0.5 rounded text-[9px] transition hover:brightness-110"><i class="fa-solid fa-pen-to-square"></i> Ubah</button></div>
+        <div>• Durasi: <span class="text-ink">${esc(l.dur)} menit</span> | RPE: <span class="text-ink">${esc(l.rpe || '-')}/10</span></div>
+        ${l.moves ? `<div>• Gerakan: <span class="text-ink">${esc(String(l.moves).split('\n').filter(Boolean).join(', '))}</span></div>` : ''}
+        <div>• Catatan: <span class="text-ink">${esc(l.notes || '-')}</span></div>
+      </div>`;
+    }
+    function strengthRow(plan, week, s) {
+      const dDate = getDateForSession(plan.startDate, week.week, s.day);
+      const logs = strengthOn(dDate), runsOn = appData.runs.filter((r) => r.date === dDate);
+      const done = logs.length > 0, dur = durOf(s), moves = movesOf(s), note = cl(s.note);
+      const realDur = logs.reduce((a, l) => a + (parseInt(l.dur) || 0), 0);
+      const did = `detail-${week.week}-${s.day}`;
+      const icon = done ? '<div class="w-5 h-5 rounded bg-brand-lime flex items-center justify-center text-ons text-[10px]"><i class="fa-solid fa-check"></i></div>'
+        : '<div class="w-5 h-5 rounded bg-slate-800 border border-brand-orange flex items-center justify-center text-brand-orange text-[9px]"><i class="fa-solid fa-dumbbell"></i></div>';
+      let right = done
+        ? `<p class="text-sm font-black text-brand-lime">${realDur} mnt</p><p class="text-[9px] text-slate-400">${dur ? 'rencana ' + dur + ' mnt' : 'selesai'}</p>`
+        : `<p class="text-[10px] text-slate-400 font-medium">${dur ? dur + ' mnt' : '-'}</p>`;
+      if (runsOn.length) right += `<p class="text-[9px] text-pink-400">+ lari ${fmtKm(summarizeRuns(runsOn).km)} km</p>`;
+      const plan_ = `<div class="space-y-1.5">
+        <div class="text-brand-lime font-bold text-[10px]"><i class="fa-solid fa-circle-info"></i> Rencana:</div>
+        <div>• Durasi: <span class="text-ink">${dur ? dur + ' menit' : '-'}</span></div>
+        ${moves.length ? `<div>• Gerakan:<ul class="ml-4 list-disc text-ink">${moves.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></div>` : ''}
+        ${note ? `<div>• Catatan jadwal: <span class="text-ink">${esc(note)}</span></div>` : ''}
+        ${done ? '' : `<button onclick="openStrength('${dDate}')" class="mt-1 bg-brand-orange text-onp px-2 py-1 rounded text-[10px] font-bold hover:brightness-110"><i class="fa-solid fa-dumbbell"></i> Catat strength</button>`}
+      </div>`;
+      return `<div class="py-2.5 border-b border-slate-700/50 last:border-0">
+        <div class="flex justify-between items-center cursor-pointer hover:bg-slate-800/60 transition rounded-lg p-1 -mx-1" onclick="toggleSessionDetail('${did}')">
+          <div class="flex items-center gap-3">${icon}<div>
+            <p class="text-xs font-bold ${done ? 'text-slate-500 line-through' : 'text-ink'}">${esc(s.title)} <i class="fa-solid fa-chevron-down text-[9px] text-brand-lime ml-1"></i></p>
+            <p class="text-[9px] text-brand-orange font-bold uppercase tracking-wider">strength • ${dur ? dur + ' menit' : ''}</p>
+          </div></div>
+          <div class="text-right">${right}</div>
+        </div>
+        <div id="${did}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-3 bg-slate-950/40 p-3 rounded-lg font-mono">${plan_}${logs.map((l) => strengthLogHTML(l)).join('')}</div>
+      </div>`;
+    }
+    function strengthCardHTML(ses, logs, runsToday, date) {
+      const V = (n) => `rgb(var(--${n}))`;
+      const dur = durOf(ses), moves = movesOf(ses), note = cl(ses.note), done = logs.length > 0;
+      const realDur = logs.reduce((a, l) => a + (parseInt(l.dur) || 0), 0);
+      const rpes = logs.map((l) => parseInt(l.rpe)).filter((v) => v > 0);
+      const rpe = rpes.length ? Math.round(rpes.reduce((a, b) => a + b, 0) / rpes.length) : 0;
+      const pill = (txt, style) => `<div style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:6px;white-space:nowrap;${style}">${txt}</div>`;
+      const badge = done ? pill('SELESAI', `background:${V('s')};color:${V('ons')}`) : pill('BELUM DICATAT', `border:1px solid ${V('c6')};color:${V('c3')}`);
+      const lab = (t) => `<div style="margin-top:10px;font-size:10px;color:${V('c4')}">${t}</div>`;
+      const dim = `<span style="color:${V('c5')}">-</span>`;
+      const drop = (open, ev, label, inner) => `<details ${open ? 'open' : ''} ontoggle="${ev}=this.open" style="margin-top:10px;background:${V('c9')};border:1px solid ${V('c7')};border-radius:10px;text-align:left"><summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:11px;font-weight:700;color:${V('c4')}"><span>${label}</span><i class="fa-solid fa-chevron-down chev" style="font-size:10px" aria-hidden="true"></i></summary>${inner}</details>`;
+      const movesBox = moves.length ? drop(todayMovesOpen, 'todayMovesOpen', `Daftar gerakan (${moves.length})`, `<ul style="padding:0 10px 9px 28px;margin:0;font-size:11px;line-height:1.6;color:${V('c3')};list-style:disc">${moves.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`) : '';
+      const noteBox = note ? drop(todayNoteOpen, 'todayNoteOpen', 'Catatan jadwal', `<div style="padding:0 10px 9px;font-size:11px;line-height:1.5;color:${V('c3')}">${esc(note)}</div>`) : '';
+      const extraRun = runsToday.length ? `<p style="margin:10px 0 0;font-size:11px;color:#EC4899;font-weight:700">+ lari tambahan ${fmtKm(summarizeRuns(runsToday).km)} km hari ini</p>` : '';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="font-size:12px;font-weight:700;color:${V('p')};letter-spacing:.06em;text-transform:uppercase"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i> ${esc(ses.title)}</div>${badge}</div>
+        <p style="margin:6px 0 0;font-size:11px;color:${V('c4')};text-align:left">Strength Training${dur ? ' • ' + dur + ' menit' : ''}</p>
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <div style="flex:1;min-width:0;background:${V('c9')};border:1px solid ${V('s')};border-radius:14px;padding:12px;text-align:left"><div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${V('p')}">JADWAL</div>${lab('Durasi')}<div style="font-size:17px;font-weight:700;color:${V('c3')}">${dur ? dur + '<span style="font-size:10px;font-weight:400"> mnt</span>' : dim}</div>${lab('Gerakan')}<div style="font-size:17px;font-weight:700;color:${V('c3')}">${moves.length ? moves.length + '<span style="font-size:10px;font-weight:400"> gerakan</span>' : dim}</div></div>
+          <div style="flex:1;min-width:0;background:${V('c9')};border:2px solid ${V('p')};border-radius:14px;padding:11px;text-align:left"><div style="font-size:10px;font-weight:700;letter-spacing:.1em;color:${V('s')}">REALISASI</div>${lab('Durasi')}<div style="font-size:22px;font-weight:800">${done ? realDur + '<span style="font-size:10px;font-weight:400;color:' + V('c4') + '"> mnt</span>' : dim}</div>${lab('RPE')}<div style="font-size:22px;font-weight:800">${rpe ? rpe + '<span style="font-size:10px;font-weight:400;color:' + V('c4') + '">/10</span>' : dim}</div></div>
+        </div>
+        ${movesBox}${noteBox}${extraRun}
+        <button onclick="openStrength('${date}')" style="width:100%;margin-top:10px;background:${V('p')};border:0;color:${V('onp')};border-radius:12px;padding:10px;font-size:12px;font-weight:800;cursor:pointer"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i> ${done ? 'Ubah catatan strength' : 'Catat strength'}</button>`;
+    }
+    let strengthCtx = null;
+    function openStrength(date, id) {
+      const ps = planSessionOn(date), ses = ps && ps.s.type === 'strength' ? ps.s : null;
+      const ex = id ? appData.strength.find((l) => l.id === id) : strengthOn(date)[0];
+      strengthCtx = { id: ex ? ex.id : '', date, title: ses ? ses.title : 'Strength Training', planDur: ses ? durOf(ses) : 0 };
+      document.getElementById('st-title').textContent = ex ? 'Ubah ' + strengthCtx.title : 'Catat ' + strengthCtx.title;
+      document.getElementById('st-plan').textContent = ses ? `Rencana: ${durOf(ses) ? durOf(ses) + ' menit' : 'durasi belum ditentukan'}${movesOf(ses).length ? ', ' + movesOf(ses).length + ' gerakan' : ''}. Gerakan di bawah terisi dari rencana, ubah sesuai yang kamu kerjakan.` : 'Sesi ini tidak ada di jadwal. Isi sesuai yang kamu kerjakan.';
+      document.getElementById('st-date').value = ex ? ex.date : date;
+      document.getElementById('st-dur').value = ex ? ex.dur : (strengthCtx.planDur || '');
+      document.getElementById('st-rpe').value = ex ? ex.rpe || '' : '';
+      document.getElementById('st-moves').value = ex ? ex.moves || '' : (ses ? movesOf(ses).join('\n') : '');
+      document.getElementById('st-notes').value = ex ? ex.notes || '' : '';
+      document.getElementById('st-del').classList.toggle('hidden', !ex);
+      document.getElementById('strength-modal').classList.remove('hidden');
+    }
+    function closeStrength() { document.getElementById('strength-modal').classList.add('hidden'); }
+    function readStrengthForm() {
+      const g = (id) => document.getElementById(id).value.trim();
+      return { id: strengthCtx.id || uid(), date: g('st-date') || strengthCtx.date, dur: String(parseInt(g('st-dur')) || ''), rpe: g('st-rpe'), moves: g('st-moves'), notes: g('st-notes') };
+    }
+    function saveStrength() {
+      const log = readStrengthForm();
+      if (!(parseInt(log.dur) > 0)) { alert('Isi durasi (menit) dulu!'); return; }
+      appData.strength = strengthCtx.id ? appData.strength.map((l) => (l.id === log.id ? log : l)) : [...appData.strength, log];
+      saveData(); closeStrength();
+      alert('Strength training tersimpan!');
+    }
+    function deleteStrength() {
+      if (!strengthCtx || !strengthCtx.id || !confirm('Hapus catatan strength ini?')) return;
+      appData.strength = appData.strength.filter((l) => l.id !== strengthCtx.id);
+      saveData(); closeStrength();
+    }
+    function copyStrengthReport() {
+      const l = readStrengthForm();
+      const moves = String(l.moves || '').split('\n').map((x) => x.trim()).filter(Boolean).join(', ');
+      copyText(`Laporan Strength Training Tanggal: ${l.date}
+Sesi: ${strengthCtx.title}${strengthCtx.planDur ? ` (rencana ${strengthCtx.planDur} menit)` : ''}
+Durasi: ${l.dur ? l.dur + ' menit' : '-'}
+RPE: ${l.rpe ? l.rpe + ' / 10' : '-'}
+Gerakan: ${moves || '-'}
+Notes: ${l.notes || '-'}`, 'Laporan strength disalin! Tempel di chat ChatGPT-mu.');
     }
 
     function renderProgram() {
@@ -846,7 +984,7 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
         const st = weekStats(plan, week.week);
         const sessions = week.sessions || [];
         const covered = new Set(sessions.map((s) => getDateForSession(plan.startDate, week.week, s.day)));
-        const extras = st.dates.filter((d) => !covered.has(d) && appData.runs.some((r) => r.date === d));
+        const extras = st.dates.filter((d) => !covered.has(d) && (appData.runs.some((r) => r.date === d) || strengthOn(d).length));
         const rows = sessions.map((s) => sessionRow(plan, week, s)).join('') + extras.map((d) => extraRow(week, d)).join('');
         const badge = week.week < cur ? '<span class="text-slate-400">Selesai</span>' : week.week === cur ? '<span class="text-pink-400 font-bold">Berjalan</span>' : '<span class="text-slate-400">Akan datang</span>';
         const focus = week.focus || week.note || '';
@@ -877,13 +1015,21 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
 
     function renderHistory() {
       const el = document.getElementById('history-list');
-      const rs = [...appData.runs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-      if (!rs.length) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada lari tercatat.</p>'; return; }
-      el.innerHTML = rs.map((r) => {
-        const pace = cl(r.s_pace || r.x_pace);
-        const ps = planSessionOn(r.date);
-        const planned = ps && ps.s.type !== 'rest';
-        const off = !!appData.plan && !planned;
+      const items = [...appData.runs.map((r) => ({ kind: 'run', r, date: r.date })), ...appData.strength.map((l) => ({ kind: 'str', l, date: l.date }))]
+        .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+      if (!items.length) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada latihan tercatat.</p>'; return; }
+      el.innerHTML = items.map((it) => {
+        if (it.kind === 'str') {
+          const l = it.l, ps = planSessionOn(l.date), planned = !!ps && ps.s.type === 'strength';
+          const tag = planned ? `Rencana ${esc(ps.s.title)}` : (appData.plan ? 'Di luar rencana' : '');
+          return `<div class="flex items-center justify-between py-2.5 border-b border-slate-700/50 last:border-0">
+            <div><p class="text-xs font-bold text-ink">${esc(l.date)}${tag ? ` <span class="text-[9px] font-bold ${planned ? 'text-slate-400' : 'text-pink-400'}">• ${tag}</span>` : ''}</p>
+            <p class="text-[10px] text-slate-400"><i class="fa-solid fa-dumbbell"></i> Strength${l.rpe ? ' • RPE ' + esc(l.rpe) : ''}</p></div>
+            <div class="flex items-center gap-3"><span class="text-sm font-black text-ink">${esc(l.dur)} <span class="text-[10px] font-normal text-slate-400">MNT</span></span>
+            <button onclick="openStrength('${esc(l.date)}','${esc(l.id)}')" class="text-slate-400 hover:text-brand-orange p-1" aria-label="Ubah strength ${esc(l.date)}"><i class="fa-solid fa-pen-to-square"></i></button></div></div>`;
+        }
+        const r = it.r, pace = cl(r.s_pace || r.x_pace), ps = planSessionOn(r.date);
+        const planned = !!ps && ps.s.type !== 'rest' && ps.s.type !== 'strength', off = !!appData.plan && !planned;
         const tag = planned ? `Rencana ${esc(ps.s.title)}${ps.s.km ? ' ' + esc(ps.s.km) + ' km' : ''}` : (appData.plan ? 'Di luar rencana' : '');
         return `<div class="flex items-center justify-between py-2.5 border-b border-slate-700/50 last:border-0">
           <div><p class="text-xs font-bold text-ink">${esc(r.date)}${tag ? ` <span class="text-[9px] font-bold ${off ? 'text-pink-400' : 'text-slate-400'}">• ${tag}</span>` : ''}</p>
@@ -1051,7 +1197,7 @@ Notes: ${run.notes || '-'}`;
       const oldBy = new Map();
       oldPlan.weeks.forEach((w) => (w.sessions || []).forEach((s) => oldBy.set(getDateForSession(oldPlan.startDate, w.week, s.day), s)));
       let changed = 0;
-      new Set(appData.runs.map((r) => r.date)).forEach((date) => {
+      new Set([...appData.runs, ...appData.strength].map((r) => r.date)).forEach((date) => {
         const diff = Math.round((parseLocal(date) - parseLocal(plan.startDate)) / 864e5);
         if (diff < 0) return;
         const w = plan.weeks.find((x) => x.week === Math.floor(diff / 7) + 1);
@@ -1069,7 +1215,11 @@ Notes: ${run.notes || '-'}`;
       return changed;
     }
     const keptMsg = (n) => (n ? ` ${n} sesi yang sudah terealisasi dipertahankan sesuai jadwal awal.` : '');
-    function copyUpdatePrompt() { copyText(PROMPT_UPDATE, 'Prompt perubahan disalin!'); }
+    function copyUpdatePrompt() {
+      const ask = document.getElementById('ask-strength');
+      const n = parseInt(document.getElementById('ask-strength-n').value, 10) || 2;
+      copyText(PROMPT_UPDATE + (ask && ask.checked ? strengthAsk(n) : ''), ask && ask.checked ? `Prompt perubahan + permintaan ${n}x Strength Training disalin!` : 'Prompt perubahan disalin!');
+    }
     function applyPlanUpdate() {
       try {
         if (!appData.plan) throw new Error('Belum ada rencana. Simpan rencana lengkap dulu di kartu Rencana Program Baru.');
@@ -1110,7 +1260,7 @@ Notes: ${run.notes || '-'}`;
         const today = localISO(todayLocal());
         plan.weeks.forEach((w) => (w.sessions || []).forEach((s) => {
           const date = getDateForSession(plan.startDate, w.week, s.day);
-          if (date >= today) sessions.push({ date, title: s.title || 'Latihan', type: s.type || (s.km ? 'easy' : 'rest'), km: s.km || 0, pace: cl(s.pace), zone: cl(s.zone), note: cl(s.note) });
+          if (date >= today) sessions.push({ date, title: s.title || 'Latihan', type: s.type || (s.km ? 'easy' : 'rest'), km: s.km || 0, dur: durOf(s), pace: cl(s.pace), zone: cl(s.zone), note: cl(s.note) });
         }));
       }
       const data = { on: !!appData.reminder.on, hour: appData.reminder.hour, sessions, last: old && old.last ? old.last : '', lastSig: old && old.lastSig !== undefined ? old.lastSig : undefined };
@@ -1197,11 +1347,11 @@ Notes: ${run.notes || '-'}`;
         start.setHours(appData.reminder.hour, 0, 0, 0);
         if (start < now) return;
         const end = new Date(start.getTime() + 15 * 60000);
-        const desc = [`Latihan: ${s.title || type}`, s.km ? `Jarak: ${s.km} km` : '', cl(s.pace) ? `Pace: ${cl(s.pace)}/km` : '', cl(s.zone) ? `Zona: ${cl(s.zone)}` : '', cl(s.note) ? `Catatan: ${cl(s.note)}` : ''].filter(Boolean).join('\n');
+        const desc = [`Latihan: ${s.title || type}`, s.km ? `Jarak: ${s.km} km` : '', durOf(s) ? `Durasi: ${durOf(s)} menit` : '', movesOf(s).length ? `Gerakan: ${movesOf(s).join(', ')}` : '', cl(s.pace) ? `Pace: ${cl(s.pace)}/km` : '', cl(s.zone) ? `Zona: ${cl(s.zone)}` : '', cl(s.note) ? `Catatan: ${cl(s.note)}` : ''].filter(Boolean).join('\n');
         [
           'BEGIN:VEVENT', `UID:ponproj-w${w.week}-d${s.day}@ponproj-running`, `DTSTAMP:${stamp}`,
           `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
-          `SUMMARY:${icsEsc(`Besok: ${s.title || 'Latihan'}${s.km ? ' ' + s.km + ' km' : ''}`)}`,
+          `SUMMARY:${icsEsc(`Besok: ${s.title || 'Latihan'}${s.km ? ' ' + s.km + ' km' : durOf(s) ? ' ' + durOf(s) + ' menit' : ''}`)}`,
           `DESCRIPTION:${icsEsc(desc)}`,
           'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Pengingat latihan besok', 'TRIGGER:PT0S', 'END:VALARM', 'END:VEVENT'
         ].forEach((l) => L.push(icsFold(l)));
@@ -1284,10 +1434,10 @@ Notes: ${run.notes || '-'}`;
       const rs = appData.runs.filter((r) => r.date === date);
       if (!rs.length) return null;
       const ps = planSessionOn(date), ses = ps ? ps.s : null;
-      const planned = !!ses && ses.type !== 'rest';
+      const planned = !!ses && ses.type !== 'rest' && ses.type !== 'strength';
       return {
         date, dateLabel: weekdayLabel(date), real: summarizeRuns(rs),
-        title: ses ? ses.title : 'Lari di luar jadwal',
+        title: ses && ses.type !== 'strength' ? ses.title : 'Lari di luar jadwal',
         rest: !!ses && ses.type === 'rest',
         planKm: planned && ses.km ? Number(ses.km) : 0,
         planPace: ses ? cl(ses.pace) : '', planZone: ses ? cl(ses.zone) : ''
