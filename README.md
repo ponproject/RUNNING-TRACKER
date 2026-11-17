@@ -53,9 +53,3 @@ Kotak Catatan jadwal di kartu Latihan Hari Ini berupa dropdown: tertutup secara 
 ## Tema dropdown dan opsi gambar bagikan
 - Profil: tema dipilih lewat dropdown (Aurora dengan 10 warna, Obsidian Black, Clean Light Glass). Warna aksen untuk Obsidian dan Light juga dropdown.
 - Bagikan sebagai gambar: model baru Kartu Dashboard dan Poster, pilihan Latar (Tema atau Transparan), ukuran Kartu, Story 9:16, atau Kotak 1:1, dan opsi menyembunyikan Avg HR dan RPE. Latar Tema memakai tampilan tema yang sedang aktif.
-
-## Strength Training
-- Sesi strength memakai `"type": "strength"` dengan `durationMin` (menit) dan `exercises` (daftar gerakan). Contoh: `{"day":2,"type":"strength","title":"Strength A","km":0,"durationMin":30,"exercises":["Squat 3x10","Plank 3x40 dtk"],"note":"..."}`.
-- Di kartu Perubahan Program ada kotak centang "Minta jadwal Strength Training" (1x sampai 3x per minggu). Kalau dicentang, prompt yang disalin ikut meminta ChatGPT menaruh sesi strength di hari yang sebelumnya Rest.
-- Program dan Dashboard menampilkan sesi strength dengan ikon dumbbell. Catat lewat tombol Catat strength (kartu hari ini, detail sesi di Program, atau tombol di tab Catat). Strength tidak ikut dihitung sebagai jarak lari.
-- Riwayat Latihan menampilkan lari dan strength. Sesi strength yang sudah dicatat ikut dikunci seperti sesi lari.
