@@ -307,7 +307,10 @@
         <h3 class="text-pink-400 font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-code-compare"></i> Perubahan Program dari ChatGPT</h3>
         <p class="text-[11px] text-slate-400 leading-relaxed">Kalau ChatGPT mengubah sebagian program, minta hanya minggu yang berubah, lalu terapkan di sini. Minggu lain dan catatan lari tidak tersentuh.</p>
         <button onclick="copyUpdatePrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT PERUBAHAN</button>
-        <textarea id="json-update-input" rows="3" placeholder='{"weeks": [{"week": 6, ...}]}' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-pink-400 text-[10px] font-mono focus:border-pink-400 focus:outline-none"></textarea>
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300"><label class="flex items-center gap-2"><input type="checkbox" id="ask-strength"> Minta jadwal Strength Training</label><select id="ask-strength-n" aria-label="Jumlah sesi strength per minggu" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-ink text-[11px]"><option value="1">1x / minggu</option><option value="2" selected>2x / minggu</option><option value="3">3x / minggu</option></select></div>
+        <button type="button" onclick="pasteInto('json-update-input','upd-read-info')" class="w-full border border-slate-700 hover:border-pink-400 text-slate-300 font-bold py-2 rounded-xl transition text-xs"><i class="fa-regular fa-paste"></i> TEMPEL DARI CLIPBOARD</button>
+        <textarea id="json-update-input" rows="3" oninput="planReadInfo('json-update-input','upd-read-info')" placeholder='Tempel JSON perubahan dari ChatGPT. Bisa lebih dari satu bagian.' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-pink-400 text-[10px] font-mono focus:border-pink-400 focus:outline-none"></textarea>
+        <p id="upd-read-info" class="text-[11px]" role="status"></p>
         <label class="flex items-start gap-2 text-[11px] text-slate-400 leading-snug"><input type="checkbox" id="lock-realized" checked class="mt-0.5"><span>Kunci sesi yang sudah terealisasi: jadwal dan catatannya tidak ikut berubah saat program diperbarui (berlaku juga untuk Simpan Rencana).</span></label>
         <button onclick="applyPlanUpdate()" class="w-full bg-pink-500 hover:brightness-110 text-white font-black py-2.5 rounded-xl transition text-xs">TERAPKAN PERUBAHAN</button>
       </div>
@@ -315,7 +318,9 @@
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
         <h3 class="text-brand-orange font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-wand-magic-sparkles"></i> Rencana Program Baru</h3>
         <button onclick="copyPrompt()" class="w-full bg-slate-700 hover:bg-slate-600 text-ink font-bold py-2 rounded-xl transition text-xs">SALIN PROMPT PROGRAM</button>
-        <textarea id="json-input" rows="3" placeholder='{"race": "Target HM", ...}' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-brand-lime text-[10px] font-mono focus:border-brand-lime focus:outline-none"></textarea>
+        <button type="button" onclick="pasteInto('json-input','plan-read-info')" class="w-full border border-slate-700 hover:border-brand-lime text-slate-300 font-bold py-2 rounded-xl transition text-xs"><i class="fa-regular fa-paste"></i> TEMPEL DARI CLIPBOARD</button>
+        <textarea id="json-input" rows="3" oninput="planReadInfo('json-input','plan-read-info')" placeholder='Tempel JSON dari ChatGPT. Kalau dibagi beberapa bagian, tempel satu per satu (digabung otomatis).' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-brand-lime text-[10px] font-mono focus:border-brand-lime focus:outline-none"></textarea>
+        <p id="plan-read-info" class="text-[11px]" role="status"></p>
         <button onclick="savePlanJSON()" class="w-full bg-brand-lime hover:brightness-110 text-ons font-black py-2.5 rounded-xl transition text-xs">SIMPAN RENCANA</button>
       </div>
 
@@ -396,7 +401,7 @@
 
     // ---------- Data ----------
     const DB_KEY = 'ponproj_hm_tracker_v9';
-    const APP_VERSION = '2026.11.13-a (tema Aurora)';
+    const APP_VERSION = '2026.11.16-a (tema Aurora)';
     const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const cl = (v) => { const s = String(v ?? '').trim(); return s === '-' ? '' : s; };
@@ -404,7 +409,7 @@
     function normalize(d) {
       const acc = d.accent && Array.isArray(d.accent.p) && Array.isArray(d.accent.s) ? d.accent : { p: ACCENTS[0].p, s: ACCENTS[0].s };
       const o = {
-        plan: d.plan || null,
+        plan: d.plan ? fillPlan(d.plan) : null,
         runs: Array.isArray(d.runs) ? d.runs : [],
         runnerName: d.runnerName || 'Runner',
         theme: THEMES[d.theme] ? d.theme : 'aurora',
@@ -424,25 +429,19 @@
     let appData = loadData();
 
     const PROMPT_TEMPLATE = `Buatkan/Perbarui program latihan Half Marathon saya.
-Berikan output HANYA dalam format JSON baku tanpa teks pengantar atau markdown block.
-Struktur wajib:
-{
-  "race": "Nama Race",
-  "raceDate": "YYYY-MM-DD",
-  "startDate": "YYYY-MM-DD (hari Senin minggu 1)",
-  "weeks": [
-    {
-      "week": 1,
-      "targetKm": 25,
-      "longRunKm": 10,
-      "focus": "Recovery dan stabilisasi...",
-      "sessions": [
-        {"day": 1, "type": "easy|tempo|interval|long|rest", "title": "Easy Run", "km": 5, "pace": "7:00", "zone": "Zona 2", "note": "..."}
-      ]
-    }
-  ]
-}
-day 1 adalah Senin. Hari istirahat pakai type "rest" dan km 0. Analisa catatan laporan sebelumnya untuk menyesuaikan beban minggu ini.`;
+Output HANYA JSON dalam SATU blok kode, tanpa teks pengantar. Pakai format RINGKAS supaya mudah disalin:
+- Bagian kepala satu baris, lalu SATU BARIS per minggu. Jangan di-pretty-print: tanpa indentasi dan tanpa baris kosong.
+- Sesi cukup berisi day, type, km, pace. Hilangkan title dan zone. note hanya jika penting (maksimal 6 kata). Hari istirahat cukup {"day":1,"type":"rest"}.
+- focus tiap minggu maksimal 12 kata.
+Struktur:
+{"race":"Nama Race","raceDate":"YYYY-MM-DD","startDate":"YYYY-MM-DD (hari Senin minggu 1)",
+"weeks":[
+{"week":1,"targetKm":25,"longRunKm":10,"focus":"...","sessions":[{"day":1,"type":"rest"},{"day":2,"type":"easy","km":5,"pace":"7:00"}]},
+{"week":2,"targetKm":27,"longRunKm":11,"focus":"...","sessions":[{"day":1,"type":"rest"}]}
+]}
+type: easy, tempo, interval, long, strength, atau rest. day 1 = Senin. Sesi Strength Training (hanya jika saya minta) cukup {"day":4,"type":"strength"}.
+Kalau programnya lebih dari 8 minggu, bagi menjadi beberapa blok kode (maksimal 6 minggu per blok) dan beri label BAGIAN 1/3, 2/3, dst di luar blok. Blok pertama berisi kepala dan minggunya, blok berikutnya cukup {"weeks":[...]}.
+Analisa catatan laporan sebelumnya untuk menyesuaikan beban.`;
 
     const HISTORY_PROMPT = `Buatkan rekap riwayat lari yang telah saya jalankan ke dalam format JSON Array. Berikan output HANYA JSON baku, tanpa teks apapun.
 Format Wajib:
@@ -454,9 +453,13 @@ Format Wajib:
 ]
 Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
 
-    const PROMPT_UPDATE = `Berdasarkan laporan lari terbaru dan rekomendasimu, tulis HANYA bagian program yang berubah dalam format JSON di bawah (tanpa penjelasan, tanpa startDate). Tulis hanya minggu yang berubah, dan untuk tiap minggu tulis SEMUA sesi minggu itu (versi terbaru). Minggu yang tidak berubah jangan ditulis. Boleh tambahkan race, raceDate, atau goal kalau ikut berubah.
-{"weeks":[{"week":6,"targetKm":28,"longRunKm":12,"focus":"alasan perubahan singkat","sessions":[{"day":1,"type":"easy|tempo|interval|long|rest","title":"","km":0,"pace":"7:00","zone":"Zona 2","note":""}]}]}
-day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
+    const PROMPT_UPDATE = `Berdasarkan laporan lari terbaru dan rekomendasimu, tulis HANYA bagian program yang berubah dalam SATU blok kode JSON (tanpa penjelasan, tanpa startDate). Format ringkas: satu baris per minggu, tanpa indentasi dan tanpa baris kosong. Tulis hanya minggu yang berubah, dan untuk tiap minggu tulis SEMUA sesinya (versi terbaru). Sesi cukup berisi day, type, km, pace (note hanya jika penting, maksimal 6 kata). Minggu yang tidak berubah jangan ditulis. Boleh tambahkan race, raceDate, atau goal kalau ikut berubah.
+{"weeks":[
+{"week":6,"targetKm":28,"longRunKm":12,"focus":"alasan singkat","sessions":[{"day":1,"type":"rest"},{"day":2,"type":"easy","km":5,"pace":"7:00"}]}
+]}
+type: easy, tempo, interval, long, strength, atau rest. day 1 = Senin. Sesi Strength Training cukup {"day":4,"type":"strength"}.
+Kalau minggu yang berubah lebih dari 6, bagi menjadi beberapa blok kode (maksimal 6 minggu per blok) dan beri label BAGIAN 1/2, 2/2, dst di luar blok.`;
+    const strengthAsk = (n) => `\nTambahan permintaan: tambahkan ${n} sesi Strength Training per minggu untuk semua minggu yang belum lewat, di hari yang sebelumnya Rest (hindari hari tempo, interval, long run, dan sehari sebelum long run). Cukup jadwalnya: {"day":4,"type":"strength"}. Jangan tulis daftar gerakan, durasi, atau catatan beban. Karena hari Rest berubah, tulis SEMUA sesi minggu itu di JSON.`;
 
     let weeklyChartInstance = null;
     let lastReportText = '';
@@ -573,7 +576,8 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       } catch (e) { console.error('Kesalahan Rendering UI:', e); }
     }
     function fillPlanBox() {
-      document.getElementById('json-input').value = appData.plan ? JSON.stringify(appData.plan, null, 2) : '';
+      document.getElementById('json-input').value = appData.plan ? compactPlan(appData.plan) : '';
+      planReadInfo('json-input', 'plan-read-info');
     }
     function saveRunnerProfile() {
       appData.runnerName = document.getElementById('runner-name-input').value || 'Runner';
@@ -631,7 +635,7 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       const ses = (wk.sessions || []).find((s) => getDateForSession(plan.startDate, wkNum, s.day) === todayStr);
       const todays = appData.runs.filter((r) => r.date === todayStr);
       document.getElementById('dash-week-label').innerText = `Minggu Ke-${wkNum} • ${todayLocal().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })}`;
-      document.getElementById('dash-today-session').innerHTML = todayCardHTML(ses, todays.length ? summarizeRuns(todays) : null);
+      document.getElementById('dash-today-session').innerHTML = ses && ses.type === 'strength' ? (todays.length ? todayCardHTML(null, summarizeRuns(todays)) : strengthCardHTML()) : todayCardHTML(ses, todays.length ? summarizeRuns(todays) : null);
       updateWeeklyChart(plan);
     }
 
@@ -793,6 +797,7 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
     const detailBox = (did, runs, schedNote) => `<div id="${did}" class="hidden mt-2 pt-2 border-t border-slate-700/60 text-[11px] space-y-3 bg-slate-950/40 p-3 rounded-lg font-mono">${runs.map((r) => runDetailHTML(r, schedNote)).join('')}</div>`;
 
     function sessionRow(plan, week, s) {
+      if (s.type === 'strength') return strengthRow(plan, week, s);
       const dDate = getDateForSession(plan.startDate, week.week, s.day);
       const runsOn = appData.runs.filter((r) => r.date === dDate);
       const has = runsOn.length > 0, rest = s.type === 'rest';
@@ -831,6 +836,27 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
           <div class="text-right"><p class="text-sm font-black text-brand-lime">${fmtKm(real.km)} km</p><p class="text-[9px] text-slate-400">tidak ada di rencana</p></div>
         </div>
         ${detailBox(did, rs)}
+      </div>`;
+    }
+
+    // Strength Training hanya sebagai jadwal: tanpa catatan, tanpa laporan, tanpa detail gerakan
+    function strengthCardHTML() {
+      const V = (n) => `rgb(var(--${n}))`;
+      return `<div style="display:flex;align-items:center;gap:12px"><div style="width:44px;height:44px;border-radius:12px;background:${V('c9')};border:1px solid ${V('c7')};display:grid;place-items:center;color:${V('p')};flex:none"><i class="fa-solid fa-dumbbell" aria-hidden="true"></i></div><div style="font-size:14px;font-weight:800;letter-spacing:.06em;color:${V('p')};text-align:left">SESI STRENGTH TRAINING</div></div>`;
+    }
+    function strengthRow(plan, week, s) {
+      const dDate = getDateForSession(plan.startDate, week.week, s.day);
+      const runsOn = appData.runs.filter((r) => r.date === dDate), has = runsOn.length > 0;
+      const did = `detail-${week.week}-${s.day}`;
+      const right = has ? `<p class="text-sm font-black text-brand-lime">${fmtKm(summarizeRuns(runsOn).km)} km</p><p class="text-[9px] text-pink-400">lari di luar rencana</p>` : '';
+      const head = has ? `class="flex justify-between items-center cursor-pointer hover:bg-slate-800/60 transition rounded-lg p-1 -mx-1" onclick="toggleSessionDetail('${did}')"` : 'class="flex justify-between items-center"';
+      return `<div class="py-2.5 border-b border-slate-700/50 last:border-0">
+        <div ${head}>
+          <div class="flex items-center gap-3"><div class="w-5 h-5 rounded bg-slate-800 border border-brand-orange flex items-center justify-center text-brand-orange text-[9px]"><i class="fa-solid fa-dumbbell"></i></div>
+            <div><p class="text-xs font-bold text-ink">Sesi Strength Training ${has ? '<i class="fa-solid fa-chevron-down text-[9px] text-brand-lime ml-1"></i>' : ''}</p><p class="text-[9px] text-brand-orange font-bold uppercase tracking-wider">strength training</p></div></div>
+          <div class="text-right">${right}</div>
+        </div>
+        ${has ? detailBox(did, runsOn) : ''}
       </div>`;
     }
 
@@ -880,10 +906,8 @@ day 1 = Senin. Hari istirahat pakai type "rest" dan km 0.`;
       const rs = [...appData.runs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
       if (!rs.length) { el.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Belum ada lari tercatat.</p>'; return; }
       el.innerHTML = rs.map((r) => {
-        const pace = cl(r.s_pace || r.x_pace);
-        const ps = planSessionOn(r.date);
-        const planned = ps && ps.s.type !== 'rest';
-        const off = !!appData.plan && !planned;
+        const pace = cl(r.s_pace || r.x_pace), ps = planSessionOn(r.date);
+        const planned = !!ps && ps.s.type !== 'rest' && ps.s.type !== 'strength', off = !!appData.plan && !planned;
         const tag = planned ? `Rencana ${esc(ps.s.title)}${ps.s.km ? ' ' + esc(ps.s.km) + ' km' : ''}` : (appData.plan ? 'Di luar rencana' : '');
         return `<div class="flex items-center justify-between py-2.5 border-b border-slate-700/50 last:border-0">
           <div><p class="text-xs font-bold text-ink">${esc(r.date)}${tag ? ` <span class="text-[9px] font-bold ${off ? 'text-pink-400' : 'text-slate-400'}">• ${tag}</span>` : ''}</p>
@@ -989,18 +1013,125 @@ Notes: ${run.notes || '-'}`;
 
     // ---------- Rencana, riwayat, backup ----------
     const stripFence = (t) => t.replace(/```json|```/g, '').trim();
+    // ---------- Rencana: pembaca JSON toleran (potongan, banyak bagian) ----------
+    const TYPE_TITLE = { easy: 'Easy Run', tempo: 'Tempo Run', long: 'Long Run', interval: 'Interval', rest: 'Rest Day', strength: 'Strength Training' };
+    function fillPlan(plan) {
+      if (!plan || !Array.isArray(plan.weeks)) return plan;
+      plan.weeks.forEach((w) => {
+        w.week = Number(w.week);
+        w.sessions = Array.isArray(w.sessions) ? w.sessions : [];
+        w.sessions.forEach((s) => {
+          s.day = Number(s.day);
+          s.type = s.type || (Number(s.km) ? 'easy' : 'rest');
+          if (!s.title) s.title = TYPE_TITLE[s.type] || 'Latihan';
+          if (s.km !== undefined) s.km = Number(s.km) || 0;
+        });
+        if (w.targetKm === undefined || w.targetKm === null || w.targetKm === '') w.targetKm = Math.round(w.sessions.filter((s) => s.type !== 'rest' && s.type !== 'strength').reduce((a, s) => a + (Number(s.km) || 0), 0) * 10) / 10;
+        if (w.longRunKm === undefined || w.longRunKm === null || w.longRunKm === '') w.longRunKm = Math.max(0, ...w.sessions.filter((s) => s.type === 'long').map((s) => Number(s.km) || 0));
+      });
+      return plan;
+    }
+    function matchBrace(t, i) {
+      const open = t[i];
+      if (open !== '{' && open !== '[') return -1;
+      let depth = 0, inStr = false, esc = false;
+      for (let k = i; k < t.length; k++) {
+        const c = t[k];
+        if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+        if (c === '"') inStr = true;
+        else if (c === '{' || c === '[') depth++;
+        else if (c === '}' || c === ']') { depth--; if (depth === 0) return k; }
+      }
+      return -1;
+    }
+    function readPlanText(raw) {
+      const text = String(raw || '').replace(/```[a-zA-Z]*/g, ' ');
+      const META = ['race', 'raceDate', 'goal', 'startDate'];
+      const meta = {}, byWeek = new Map();
+      let partial = false, i = 0;
+      const addWeeks = (arr) => arr.forEach((w) => { if (w && Number.isFinite(Number(w.week))) byWeek.set(Number(w.week), w); });
+      while (i < text.length) {
+        const s = text.indexOf('{', i);
+        if (s < 0) break;
+        const e = matchBrace(text, s);
+        if (e >= 0) {
+          try {
+            const o = JSON.parse(text.slice(s, e + 1));
+            META.forEach((k) => { if (o[k] !== undefined && o[k] !== null && o[k] !== '') meta[k] = o[k]; });
+            if (Array.isArray(o.weeks)) addWeeks(o.weeks);
+            i = e + 1; continue;
+          } catch (err) { /* lanjut ke pembacaan sebisanya */ }
+        }
+        partial = true;
+        const chunk = text.slice(s, e >= 0 ? e + 1 : text.length);
+        META.forEach((k) => { const m = chunk.match(new RegExp('"' + k + '"\\s*:\\s*"([^"]*)"')); if (m) meta[k] = m[1]; });
+        const w = chunk.search(/"weeks"\s*:\s*\[/);
+        if (w >= 0) {
+          let k = chunk.indexOf('[', w) + 1;
+          while (k < chunk.length) {
+            if (chunk[k] === '{') {
+              const j = matchBrace(chunk, k);
+              if (j < 0) break;
+              try { addWeeks([JSON.parse(chunk.slice(k, j + 1))]); } catch (err) { break; }
+              k = j + 1;
+            } else if (chunk[k] === ']') break; else k++;
+          }
+        }
+        i = e >= 0 ? e + 1 : text.length;
+      }
+      const weeks = [...byWeek.entries()].sort((a, b) => a[0] - b[0]).map(([, w]) => w);
+      return { meta, weeks, partial };
+    }
+    function wkRange(weeks) {
+      const ns = weeks.map((w) => Number(w.week)).sort((a, b) => a - b), out = [];
+      for (let i = 0; i < ns.length;) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; out.push(j > i ? `${ns[i]}-${ns[j]}` : `${ns[i]}`); i = j + 1; }
+      return out.join(', ');
+    }
+    function mergeWeeks(plan, weeks) {
+      weeks.forEach((nw) => {
+        const i = plan.weeks.findIndex((w) => w.week === Number(nw.week));
+        if (i >= 0) plan.weeks[i] = { ...plan.weeks[i], ...nw }; else plan.weeks.push(nw);
+      });
+      plan.weeks.sort((a, b) => a.week - b.week);
+    }
+    function compactPlan(plan) {
+      const head = { ...plan }, weeks = head.weeks || [];
+      delete head.weeks;
+      const h = JSON.stringify(head);
+      return (h === '{}' ? '{' : h.slice(0, -1) + ',') + '"weeks":[\n' + weeks.map((w) => JSON.stringify(w)).join(',\n') + '\n]}';
+    }
+    function planReadInfo(id, infoId) {
+      const el = document.getElementById(infoId), v = document.getElementById(id).value;
+      if (!el) return;
+      if (!v.trim()) { el.textContent = ''; return; }
+      const r = readPlanText(v);
+      const ok = r.weeks.length > 0 && !r.partial;
+      el.textContent = !r.weeks.length ? 'Belum ada minggu yang terbaca.' : `Terbaca ${r.weeks.length} minggu (${wkRange(r.weeks)})${r.meta.startDate ? ', mulai ' + r.meta.startDate : ''}${r.partial ? '. JSON terpotong, minggu terakhir yang belum lengkap tidak ikut.' : '.'}`;
+      el.className = 'text-[11px] ' + (ok ? 'text-brand-lime' : 'text-amber-400');
+    }
+    function pasteInto(id, infoId) {
+      if (!navigator.clipboard || !navigator.clipboard.readText) { alert('Browser ini tidak mengizinkan tempel otomatis. Tekan lama di kotak lalu pilih Tempel.'); return; }
+      navigator.clipboard.readText().then((t) => { document.getElementById(id).value = t; planReadInfo(id, infoId); }).catch(() => alert('Izin clipboard ditolak. Tekan lama di kotak lalu pilih Tempel.'));
+    }
+    const contMsg = (r) => (r.partial ? ` JSON terpotong. Minta ChatGPT: "Lanjutkan mulai minggu ${Number(r.weeks[r.weeks.length - 1].week) + 1} dengan format yang sama", lalu tempel hasilnya di sini (digabung otomatis).` : '');
     function savePlanJSON() {
       try {
-        const parsed = JSON.parse(stripFence(document.getElementById('json-input').value));
-        if (!Array.isArray(parsed.weeks) || !parsed.startDate) throw new Error('Format JSON tidak valid (butuh startDate dan weeks).');
-        const kept = lockOn() ? freezeRealized(appData.plan, parsed) : 0;
-        appData.plan = parsed;
+        const r = readPlanText(document.getElementById('json-input').value);
+        if (!r.weeks.length) throw new Error('Tidak ada minggu yang terbaca. Pastikan isinya JSON dengan daftar "weeks".');
+        let plan, mode;
+        if (r.meta.startDate) { plan = { ...r.meta, weeks: r.weeks }; mode = 'baru'; }
+        else if (appData.plan) { plan = JSON.parse(JSON.stringify(appData.plan)); mergeWeeks(plan, r.weeks); mode = 'gabung'; }
+        else throw new Error('Bagian pertama harus memuat startDate (hari Senin minggu 1).');
+        if (r.partial && !confirm(`JSON terpotong di tengah. Terbaca ${r.weeks.length} minggu (${wkRange(r.weeks)}). Simpan yang terbaca?`)) return;
+        fillPlan(plan);
+        const kept = lockOn() ? freezeRealized(appData.plan, plan) : 0;
+        appData.plan = plan;
         saveData(); fillPlanBox(); remCheck();
-        alert('Rencana Program berhasil disimpan!' + keptMsg(kept));
-        switchTab('dashboard');
+        alert((mode === 'baru' ? `Rencana disimpan: ${r.weeks.length} minggu (${wkRange(r.weeks)}).` : `Bagian digabung: minggu ${wkRange(r.weeks)}. Total sekarang ${plan.weeks.length} minggu.`) + keptMsg(kept) + contMsg(r));
+        if (!r.partial) switchTab('dashboard');
       } catch (e) { alert('Error Program: ' + e.message); }
     }
-    function importHistoryJSON() {
+        function importHistoryJSON() {
       try {
         const parsed = JSON.parse(stripFence(document.getElementById('json-history-input').value));
         if (!Array.isArray(parsed)) throw new Error('Harus berupa format Array [...]');
@@ -1069,30 +1200,28 @@ Notes: ${run.notes || '-'}`;
       return changed;
     }
     const keptMsg = (n) => (n ? ` ${n} sesi yang sudah terealisasi dipertahankan sesuai jadwal awal.` : '');
-    function copyUpdatePrompt() { copyText(PROMPT_UPDATE, 'Prompt perubahan disalin!'); }
+    function copyUpdatePrompt() {
+      const ask = document.getElementById('ask-strength');
+      const n = parseInt(document.getElementById('ask-strength-n').value, 10) || 2;
+      copyText(PROMPT_UPDATE + (ask && ask.checked ? strengthAsk(n) : ''), ask && ask.checked ? `Prompt perubahan + permintaan ${n}x Strength Training disalin!` : 'Prompt perubahan disalin!');
+    }
     function applyPlanUpdate() {
       try {
         if (!appData.plan) throw new Error('Belum ada rencana. Simpan rencana lengkap dulu di kartu Rencana Program Baru.');
-        const u = JSON.parse(stripFence(document.getElementById('json-update-input').value));
-        if (!u || !Array.isArray(u.weeks) || !u.weeks.length) throw new Error('Butuh daftar weeks yang berubah.');
+        const r = readPlanText(document.getElementById('json-update-input').value);
+        if (!r.weeks.length) throw new Error('Tidak ada minggu yang terbaca. Butuh daftar "weeks" yang berubah.');
+        if (r.partial && !confirm(`JSON terpotong di tengah. Terbaca ${r.weeks.length} minggu (${wkRange(r.weeks)}). Terapkan yang terbaca?`)) return;
         const plan = JSON.parse(JSON.stringify(appData.plan));
-        const changed = [];
-        u.weeks.forEach((nw) => {
-          if (!nw || !Number.isFinite(Number(nw.week))) return;
-          nw.week = Number(nw.week);
-          const i = plan.weeks.findIndex((w) => w.week === nw.week);
-          if (i >= 0) plan.weeks[i] = { ...plan.weeks[i], ...nw }; else plan.weeks.push(nw);
-          changed.push(nw.week);
-        });
-        if (!changed.length) throw new Error('Tidak ada minggu yang valid di JSON.');
-        plan.weeks.sort((a, b) => a.week - b.week);
-        ['race', 'raceDate', 'goal'].forEach((k) => { if (u[k]) plan[k] = u[k]; });
+        mergeWeeks(plan, r.weeks);
+        ['race', 'raceDate', 'goal'].forEach((k) => { if (r.meta[k]) plan[k] = r.meta[k]; });
+        fillPlan(plan);
         const kept = lockOn() ? freezeRealized(appData.plan, plan) : 0;
         appData.plan = plan;
         saveData(); fillPlanBox(); remCheck();
         document.getElementById('json-update-input').value = '';
-        alert(`Program diperbarui: minggu ${changed.join(', ')}.` + keptMsg(kept));
-        switchTab('dashboard');
+        planReadInfo('json-update-input', 'upd-read-info');
+        alert(`Program diperbarui: minggu ${wkRange(r.weeks)}.` + keptMsg(kept) + contMsg(r));
+        if (!r.partial) switchTab('dashboard');
       } catch (e) { alert('Error Perubahan: ' + e.message); }
     }
 
@@ -1284,10 +1413,10 @@ Notes: ${run.notes || '-'}`;
       const rs = appData.runs.filter((r) => r.date === date);
       if (!rs.length) return null;
       const ps = planSessionOn(date), ses = ps ? ps.s : null;
-      const planned = !!ses && ses.type !== 'rest';
+      const planned = !!ses && ses.type !== 'rest' && ses.type !== 'strength';
       return {
         date, dateLabel: weekdayLabel(date), real: summarizeRuns(rs),
-        title: ses ? ses.title : 'Lari di luar jadwal',
+        title: ses && ses.type !== 'strength' ? ses.title : 'Lari di luar jadwal',
         rest: !!ses && ses.type === 'rest',
         planKm: planned && ses.km ? Number(ses.km) : 0,
         planPace: ses ? cl(ses.pace) : '', planZone: ses ? cl(ses.zone) : ''
