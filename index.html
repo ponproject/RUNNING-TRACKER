@@ -401,7 +401,7 @@
 
     // ---------- Data ----------
     const DB_KEY = 'ponproj_hm_tracker_v9';
-    const APP_VERSION = '2026.11.16-a (tema Aurora)';
+    const APP_VERSION = '2026.11.22-a (tema Aurora)';
     const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const cl = (v) => { const s = String(v ?? '').trim(); return s === '-' ? '' : s; };
@@ -431,12 +431,12 @@
     const PROMPT_TEMPLATE = `Buatkan/Perbarui program latihan Half Marathon saya.
 Output HANYA JSON dalam SATU blok kode, tanpa teks pengantar. Pakai format RINGKAS supaya mudah disalin:
 - Bagian kepala satu baris, lalu SATU BARIS per minggu. Jangan di-pretty-print: tanpa indentasi dan tanpa baris kosong.
-- Sesi cukup berisi day, type, km, pace. Hilangkan title dan zone. note hanya jika penting (maksimal 6 kata). Hari istirahat cukup {"day":1,"type":"rest"}.
+- Sesi berisi day, type, km, pace, dan zone (mis. "Zona 2") untuk sesi lari. Pace hanya menit:detik tanpa "/km" (mis. "7:10" atau "9:15-10:15"). Hilangkan title. note hanya jika penting (maksimal 6 kata). Hari istirahat cukup {"day":1,"type":"rest"}.
 - focus tiap minggu maksimal 12 kata.
 Struktur:
 {"race":"Nama Race","raceDate":"YYYY-MM-DD","startDate":"YYYY-MM-DD (hari Senin minggu 1)",
 "weeks":[
-{"week":1,"targetKm":25,"longRunKm":10,"focus":"...","sessions":[{"day":1,"type":"rest"},{"day":2,"type":"easy","km":5,"pace":"7:00"}]},
+{"week":1,"targetKm":25,"longRunKm":10,"focus":"...","sessions":[{"day":1,"type":"rest"},{"day":2,"type":"easy","km":5,"pace":"7:00","zone":"Zona 2"}]},
 {"week":2,"targetKm":27,"longRunKm":11,"focus":"...","sessions":[{"day":1,"type":"rest"}]}
 ]}
 type: easy, tempo, interval, long, strength, atau rest. day 1 = Senin. Sesi Strength Training (hanya jika saya minta) cukup {"day":4,"type":"strength"}.
@@ -453,9 +453,9 @@ Format Wajib:
 ]
 Jika data Strava/Xiaomi tidak ada, biarkan string kosong atau 0.`;
 
-    const PROMPT_UPDATE = `Berdasarkan laporan lari terbaru dan rekomendasimu, tulis HANYA bagian program yang berubah dalam SATU blok kode JSON (tanpa penjelasan, tanpa startDate). Format ringkas: satu baris per minggu, tanpa indentasi dan tanpa baris kosong. Tulis hanya minggu yang berubah, dan untuk tiap minggu tulis SEMUA sesinya (versi terbaru). Sesi cukup berisi day, type, km, pace (note hanya jika penting, maksimal 6 kata). Minggu yang tidak berubah jangan ditulis. Boleh tambahkan race, raceDate, atau goal kalau ikut berubah.
+    const PROMPT_UPDATE = `Berdasarkan laporan lari terbaru dan rekomendasimu, tulis HANYA bagian program yang berubah dalam SATU blok kode JSON (tanpa penjelasan, tanpa startDate). Format ringkas: satu baris per minggu, tanpa indentasi dan tanpa baris kosong. Tulis hanya minggu yang berubah, dan untuk tiap minggu tulis SEMUA sesinya (versi terbaru). Sesi berisi day, type, km, pace, dan zone (mis. "Zona 2") untuk sesi lari; pace hanya menit:detik tanpa "/km" (note hanya jika penting, maksimal 6 kata). Minggu yang tidak berubah jangan ditulis. Boleh tambahkan race, raceDate, atau goal kalau ikut berubah.
 {"weeks":[
-{"week":6,"targetKm":28,"longRunKm":12,"focus":"alasan singkat","sessions":[{"day":1,"type":"rest"},{"day":2,"type":"easy","km":5,"pace":"7:00"}]}
+{"week":6,"targetKm":28,"longRunKm":12,"focus":"alasan singkat","sessions":[{"day":1,"type":"rest"},{"day":2,"type":"easy","km":5,"pace":"7:00","zone":"Zona 2"}]}
 ]}
 type: easy, tempo, interval, long, strength, atau rest. day 1 = Senin. Sesi Strength Training cukup {"day":4,"type":"strength"}.
 Kalau minggu yang berubah lebih dari 6, bagi menjadi beberapa blok kode (maksimal 6 minggu per blok) dan beri label BAGIAN 1/2, 2/2, dst di luar blok.`;
@@ -1025,6 +1025,7 @@ Notes: ${run.notes || '-'}`;
           s.type = s.type || (Number(s.km) ? 'easy' : 'rest');
           if (!s.title) s.title = TYPE_TITLE[s.type] || 'Latihan';
           if (s.km !== undefined) s.km = Number(s.km) || 0;
+          if (s.pace !== undefined && s.pace !== null) s.pace = String(s.pace).replace(/\s*\/\s*km\b[\s\S]*$/i, '').trim();
         });
         if (w.targetKm === undefined || w.targetKm === null || w.targetKm === '') w.targetKm = Math.round(w.sessions.filter((s) => s.type !== 'rest' && s.type !== 'strength').reduce((a, s) => a + (Number(s.km) || 0), 0) * 10) / 10;
         if (w.longRunKm === undefined || w.longRunKm === null || w.longRunKm === '') w.longRunKm = Math.max(0, ...w.sessions.filter((s) => s.type === 'long').map((s) => Number(s.km) || 0));
@@ -1698,6 +1699,7 @@ Notes: ${run.notes || '-'}`;
 
     // ---------- Mulai ----------
     window.onload = () => {
+      remSync().catch(() => {});
       document.getElementById('log-date').value = localISO(new Date());
       document.getElementById('runner-name-input').value = appData.runnerName;
       applyTheme();
