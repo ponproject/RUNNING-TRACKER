@@ -71,6 +71,7 @@
         <h1 class="font-black text-lg text-ink tracking-tight">PONPROJ <span class="text-brand-orange">RUNNING</span></h1>
       </div>
       <span class="text-[10px] font-bold bg-slate-800 text-brand-lime px-2.5 py-1 rounded-full border border-slate-700">HM PLAN</span>
+      <span id="ver-badge" class="text-[10px] font-bold bg-brand-orange text-onp px-2 py-1 rounded-full">v2026.11.25-a</span>
     </div>
   </header>
 
@@ -103,6 +104,9 @@
         </div>
       </div>
 
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-md" id="race-countdown">
+        <p class="text-xs text-slate-400">Memuat race...</p>
+      </div>
       <div>
         <p class="text-[11px] font-bold uppercase tracking-wider text-brand-lime px-1" id="dash-week-label">Minggu Ke-?</p>
         <h2 class="text-xl font-extrabold text-ink px-1 mt-0.5 mb-3">Latihan Hari Ini</h2>
@@ -260,6 +264,18 @@
 
     <!-- TAB 4: PROFIL / SETUP -->
     <section id="tab-profile" class="tab-content hidden space-y-5">
+      <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3">
+        <h3 class="text-brand-lime font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-flag-checkered"></i> Daftar Race</h3>
+        <div id="race-list" class="space-y-2"></div>
+        <div class="border-t border-slate-700 pt-3 space-y-2">
+          <input type="text" id="race-name" placeholder="Nama race (mis. Jakarta Half Marathon)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-ink text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="date" id="race-date" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-ink text-xs">
+            <input type="text" id="race-goal" placeholder="Target (mis. Sub 2:00)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-ink text-xs">
+          </div>
+          <button onclick="addRace()" class="w-full bg-brand-lime hover:brightness-110 text-ons font-black py-2 rounded-xl text-xs">TAMBAH RACE</button>
+        </div>
+      </div>
       <div class="glass-card bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-4">
         <h3 class="text-brand-lime font-bold text-xs uppercase tracking-wider"><i class="fa-solid fa-user-gear"></i> Identitas & Tampilan</h3>
         <div>
@@ -401,7 +417,7 @@
 
     // ---------- Data ----------
     const DB_KEY = 'ponproj_hm_tracker_v9';
-    const APP_VERSION = '2026.11.22-a (tema Aurora)';
+    const APP_VERSION = '2026.11.25-a (tema Aurora, template tanpa jadwal)';
     const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const cl = (v) => { const s = String(v ?? '').trim(); return s === '-' ? '' : s; };
@@ -412,6 +428,7 @@
         plan: d.plan ? fillPlan(d.plan) : null,
         runs: Array.isArray(d.runs) ? d.runs : [],
         runnerName: d.runnerName || 'Runner',
+        races: Array.isArray(d.races) ? d.races.filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.date))).map((r) => ({ id: r.id || uid(), name: String(r.name || 'Race'), date: String(r.date), goal: String(r.goal || '') })) : [],
         theme: THEMES[d.theme] ? d.theme : 'aurora',
         hrMax: parseInt(d.hrMax) > 100 ? parseInt(d.hrMax) : 0,
         lastBackup: typeof d.lastBackup === 'string' ? d.lastBackup : '',
@@ -427,6 +444,9 @@
       return normalize(d || {});
     }
     let appData = loadData();
+    if (!appData.races.length && appData.plan && /^\d{4}-\d{2}-\d{2}$/.test(String(appData.plan.raceDate || ''))) {
+      appData.races = [{ id: uid(), name: appData.plan.race || 'Race', date: appData.plan.raceDate, goal: appData.plan.goal || '' }];
+    }
 
     const PROMPT_TEMPLATE = `Buatkan/Perbarui program latihan Half Marathon saya.
 Output HANYA JSON dalam SATU blok kode, tanpa teks pengantar. Pakai format RINGKAS supaya mudah disalin:
@@ -570,6 +590,8 @@ Kalau minggu yang berubah lebih dari 6, bagi menjadi beberapa blok kode (maksima
         renderDashboard();
         renderProgram();
         renderHistory();
+        renderRaceCountdown();
+        renderRaceList();
         renderThemePicker();
         renderReminderUI();
         renderProfileExtras();
@@ -1352,6 +1374,48 @@ Notes: ${run.notes || '-'}`;
     }
 
     // ---------- Profil: HR maksimal, backup file ----------
+    // ---------- Daftar race & hitung mundur ----------
+    const dayDiff = (dateStr) => Math.round((parseLocal(dateStr) - todayLocal()) / 864e5);
+    const raceSorted = () => [...(appData.races || [])].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    function renderRaceCountdown() {
+      const el = document.getElementById('race-countdown'); if (!el) return;
+      const list = raceSorted(), up = list.filter((r) => dayDiff(r.date) >= 0);
+      if (!up.length) { el.innerHTML = `<p class="text-xs text-slate-400">${list.length ? 'Semua race sudah lewat. Tambah race baru di Profil.' : 'Belum ada race. Tambah di tab Profil.'}</p>`; return; }
+      const n = up[0], k = dayDiff(n.date);
+      const others = up.slice(1, 4).map((r) => `<span class="inline-block text-[10px] font-bold px-2 py-1 rounded-lg border border-slate-700 text-slate-300">${esc(r.name)} · ${dayDiff(r.date) === 0 ? 'hari H' : 'H-' + dayDiff(r.date)}</span>`).join(' ');
+      el.innerHTML = `<div class="flex items-center justify-between gap-3">
+          <div class="min-w-0"><p class="text-[10px] font-bold uppercase tracking-wider text-brand-lime">Race berikutnya</p>
+          <p class="text-sm font-black text-ink truncate">${esc(n.name)}</p>
+          <p class="text-[11px] text-slate-400">${parseLocal(n.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}${n.goal ? ' • ' + esc(n.goal) : ''}</p></div>
+          <div class="text-right flex-none"><p class="text-3xl font-black text-brand-orange leading-none">${k === 0 ? 'HARI H' : 'H-' + k}</p><p class="text-[10px] text-slate-400">${k === 0 ? 'semangat!' : k + ' hari lagi'}</p></div></div>
+          ${others ? `<div class="flex flex-wrap gap-1.5 mt-3">${others}</div>` : ''}`;
+    }
+    function renderRaceList() {
+      const el = document.getElementById('race-list'); if (!el) return;
+      const list = raceSorted();
+      el.innerHTML = list.length ? list.map((r) => {
+        const k = dayDiff(r.date);
+        const st = k < 0 ? 'sudah lewat' : k === 0 ? 'hari H' : 'H-' + k;
+        return `<div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+          <div class="min-w-0"><p class="text-xs font-bold text-ink truncate">${esc(r.name)}</p><p class="text-[10px] text-slate-400">${esc(r.date)}${r.goal ? ' • ' + esc(r.goal) : ''} • ${st}</p></div>
+          <button onclick="deleteRace('${esc(r.id)}')" class="text-red-400 hover:text-red-300 p-1" aria-label="Hapus race ${esc(r.name)}"><i class="fa-solid fa-trash"></i></button></div>`;
+      }).join('') : '<p class="text-[11px] text-slate-400">Belum ada race.</p>';
+    }
+    function addRace() {
+      const name = document.getElementById('race-name').value.trim();
+      const date = document.getElementById('race-date').value;
+      const goal = document.getElementById('race-goal').value.trim();
+      if (!name) { alert('Isi nama race dulu.'); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { alert('Pilih tanggal race.'); return; }
+      appData.races = [...(appData.races || []), { id: uid(), name, date, goal }];
+      document.getElementById('race-name').value = ''; document.getElementById('race-date').value = ''; document.getElementById('race-goal').value = '';
+      saveData();
+    }
+    function deleteRace(id) {
+      if (!confirm('Hapus race ini?')) return;
+      appData.races = (appData.races || []).filter((r) => r.id !== id);
+      saveData();
+    }
     function setHrMax(v) { const n = parseInt(v, 10); appData.hrMax = n > 100 ? n : 0; persist(); refreshUI(); }
     function updateZoneHint() {
       const el = document.getElementById('zone-hint');
@@ -1408,7 +1472,7 @@ Notes: ${run.notes || '-'}`;
     }
 
     // ---------- Bagikan sebagai gambar (PNG transparan) ----------
-    const SHARE_MODELS = [['card', 'Kartu Dashboard'], ['poster', 'Poster'], ['ring', 'Ring'], ['stack', 'Statistik'], ['compare', 'Jadwal vs Realisasi'], ['badge', 'Lencana ringkas']];
+    const SHARE_MODELS = [['card', 'Kartu Dashboard'], ['poster', 'Poster'], ['ring', 'Ring'], ['stack', 'Statistik'], ['compare', 'Jadwal vs Realisasi'], ['badge', 'Lencana ringkas'], ['real', 'Realisasi saja'], ['grid', 'Grid realisasi'], ['bar', 'Bar jadwal'], ['duo', 'Duo 2x1'], ['hrband', 'Band HR 2x1'], ['quad', 'Empat stat 2x1'], ['solo', 'Hero realisasi'], ['solo2', 'Grid tanpa jadwal'], ['solo3', '2x1 tanpa jadwal'], ['solo4', 'Poster tanpa jadwal']];
     let share = null;
     function shareDataFor(date) {
       const rs = appData.runs.filter((r) => r.date === date);
@@ -1426,7 +1490,7 @@ Notes: ${run.notes || '-'}`;
     function openShare(date) {
       const d = shareDataFor(date);
       if (!d) { alert('Belum ada lari pada tanggal itu.'); return; }
-      share = { d, model: 'card', bg: 'theme', ink: 'white', size: 'card', mark: true, hr: true };
+      share = { d, model: 'card', bg: 'theme', ink: 'white', size: 'card', mark: true, hr: true, rpe: true, zone: true };
       document.getElementById('share-modal').classList.remove('hidden');
       renderShare();
     }
@@ -1442,7 +1506,9 @@ Notes: ${run.notes || '-'}`;
         grp('Latar', chip('Tema', themeBg, "setShare('bg','theme')") + chip('Transparan', !themeBg, "setShare('bg','transparent')")) +
         (themeBg ? '' : grp('Warna teks', chip('Putih', s.ink === 'white', "setShare('ink','white')") + chip('Hitam', s.ink === 'black', "setShare('ink','black')"))) +
         grp('Ukuran', chip('Kartu (pas)', s.size === 'card', "setShare('size','card')") + chip('Story 9:16', s.size === 'story', "setShare('size','story')") + chip('Kotak 1:1', s.size === 'square', "setShare('size','square')")) +
-        grp('Avg HR dan RPE', chip('Tampil', s.hr, "setShare('hr',true)") + chip('Sembunyi', !s.hr, "setShare('hr',false)")) +
+        grp('Avg HR', chip('Tampil', s.hr, "setShare('hr',true)") + chip('Sembunyi', !s.hr, "setShare('hr',false)")) +
+        grp('RPE', chip('Tampil', s.rpe, "setShare('rpe',true)") + chip('Sembunyi', !s.rpe, "setShare('rpe',false)")) +
+        grp('Zona', chip('Tampil', s.zone, "setShare('zone',true)") + chip('Sembunyi', !s.zone, "setShare('zone',false)")) +
         grp('Watermark app', chip('Tampil', s.mark, "setShare('mark',true)") + chip('Sembunyi', !s.mark, "setShare('mark',false)"));
       const hasAlpha = !themeBg || s.size === 'card';
       const dark = themeBg ? themeVis().dark : s.ink === 'white';
@@ -1528,7 +1594,7 @@ Notes: ${run.notes || '-'}`;
       const INK = `rgb(${base})`, rgbIn = (a) => `rgba(${base},${a})`;
       const PC = `rgb(${T.p})`, SC = `rgb(${th ? T.hiS : T.s})`;
       const HI = th ? SC : dark ? `rgb(${T.s})` : PC;
-      const wantPanel = th || ['card', 'compare', 'badge'].includes(s.model);
+      const wantPanel = th || ['card', 'compare', 'badge', 'real', 'grid', 'bar', 'duo', 'hrband', 'quad', 'solo', 'solo2', 'solo3', 'solo4'].includes(s.model);
       const SH = dark ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.55)', useSh = !wantPanel;
       const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
       const f = (w, px, it) => `${it ? 'italic ' : ''}${w} ${px}px ${FONT}`;
@@ -1541,9 +1607,12 @@ Notes: ${run.notes || '-'}`;
       const title = (d.title || 'LARI').toUpperCase();
       const paceTxt = pace !== '-' ? pace + '/km' : '-';
       const stackRows = [['JARAK', km, 'km'], ['PACE', pace, pace !== '-' ? '/km' : ''], ['DURASI', dur, '']];
-      if (hr) stackRows.push(['AVG HR', hr, 'bpm']); else if (zone) stackRows.push(['ZONA', zone, '']);
-      const cellItems = s.hr ? [['Durasi', dur], ['Avg HR', hr ? hr + ' bpm' : '-'], ['RPE', d.real.rpe ? d.real.rpe + '/10' : '-']] : [['Durasi', dur], ['Zona', zone || '-']];
-      const heights = { card: 1150, poster: 1350, ring: 560, compare: 900, badge: 300 };
+      if (s.hr && hr) stackRows.push(['AVG HR', hr, 'bpm']); if (s.zone && zone) stackRows.push(['ZONA', zone, '']);
+      const cellItems = [['Durasi', dur]];
+      if (s.hr) cellItems.push(['Avg HR', hr ? hr + ' bpm' : '-']);
+      if (s.rpe) cellItems.push(['RPE', d.real.rpe ? d.real.rpe + '/10' : '-']);
+      if (s.zone) cellItems.push(['Zona', zone || '-']);
+      const heights = { card: 1150, poster: 1350, ring: 600, compare: 900, badge: 300, real: 760, grid: 760, bar: 760, duo: 540, hrband: 540, quad: 540, solo: 760, solo2: 760, solo3: 540, solo4: 1100 };
       cv.width = W;
       cv.height = s.model === 'stack' ? 130 + stackRows.length * 230 + 70 : heights[s.model];
       const H = cv.height, c = cv.getContext('2d');
@@ -1611,8 +1680,8 @@ Notes: ${run.notes || '-'}`;
           TX(lab, px + 36, py + 70, f(700, 32), real ? SC : PC);
           TX('Pace', px + 36, py + 128, f(600, 28), rgbIn(0.65));
           TX(pv, px + 36, py + 196, f(real ? 800 : 700, fit(pv, real ? 72 : 56, real ? 800 : 700, pw - 72)), real ? INK : rgbIn(0.8));
-          TX('Zona', px + 36, py + 246, f(600, 28), rgbIn(0.65));
-          TX(zv, px + 36, py + 308, f(real ? 800 : 700, fit(zv, real ? 64 : 52, real ? 800 : 700, pw - 72)), real ? INK : rgbIn(0.8));
+          if (s.zone) TX('Zona', px + 36, py + 246, f(600, 28), rgbIn(0.65));
+          if (s.zone) TX(zv, px + 36, py + 308, f(real ? 800 : 700, fit(zv, real ? 64 : 52, real ? 800 : 700, pw - 72)), real ? INK : rgbIn(0.8));
         });
         cellRow(56, 988, W - 112, 112, cellItems);
         mark(W / 2, 1136, 'center');
@@ -1626,8 +1695,8 @@ Notes: ${run.notes || '-'}`;
         const sx = (W - (kw + 20 + uw)) / 2;
         TX(km, sx, 1000, f(800, kz), INK); TX('km', sx + kw + 20, 1000, f(700, 90), rgbIn(0.8));
         TX(d.planKm > 0 ? `Jadwal ${fmtKm(d.planKm)} km   ${deltaTxt.split(' km')[0]} km` : 'di luar jadwal', 540, 1074, f(700, 50), HI, 'center');
-        const stats = [['PACE', pace], ['DURASI', dur], hr ? ['AVG HR', hr] : ['ZONA', zone || '-']];
-        stats.forEach(([l, v], i) => { const cx = 180 + i * 360; TX(l, cx, 1166, f(700, 34), rgbIn(0.7), 'center'); TX(v, cx, 1252, f(800, fit(v, 84, 800, 320)), INK, 'center'); });
+        const stats = [['PACE', pace], ['DURASI', dur]]; if (s.hr && hr) stats.push(['AVG HR', hr]); if (s.zone && zone) stats.push(['ZONA', zone]);
+        stats.forEach(([l, v], i) => { const cx = (W / stats.length) * (i + 0.5); TX(l, cx, 1166, f(700, 34), rgbIn(0.7), 'center'); TX(v, cx, 1252, f(800, fit(v, 84, 800, 320)), INK, 'center'); });
         mark(W / 2, 1318, 'center');
       } else if (s.model === 'ring') {
         TX(title, 40, 74, f(700, 46), HI);
@@ -1641,7 +1710,8 @@ Notes: ${run.notes || '-'}`;
         TX('km', x0 + wid(km, f(800, kz)) + 16, 350, f(700, 64), rgbIn(0.8));
         TX(d.planKm > 0 ? `Jadwal ${fmtKm(d.planKm)} km   ${delta >= 0 ? '+' : ''}${fmtKm(delta)}` : 'di luar jadwal', x0, 414, f(700, 44), HI);
         TX(`${pace}${pace !== '-' ? ' /km' : ''}   •   ${dur}`, x0, 492, f(700, 54), INK);
-        mark(W - 40, H - 28, 'right');
+        { const xtra = []; if (s.hr && hr) xtra.push(hr + ' bpm'); if (s.zone && zone) xtra.push(zone); if (xtra.length) TX(xtra.join('   •   '), x0, 540, f(700, 40), HI); }
+        mark(W - 40, H - 12, 'right');
       } else if (s.model === 'stack') {
         TX(title, 40, 78, f(700, 48), HI);
         TX(d.dateLabel, W - 40, 78, f(600, 40), rgbIn(0.75), 'right');
@@ -1659,7 +1729,7 @@ Notes: ${run.notes || '-'}`;
         const L = 56, R = 570;
         TX('JADWAL', L, 232, f(700, 34), rgbIn(0.7)); TX('REALISASI', R, 232, f(700, 34), HI);
         const plan = [[d.planKm > 0 ? fmtKm(d.planKm) + ' km' : d.rest ? 'Rest' : '-', `${km} km`], [d.planPace ? d.planPace + '/km' : '-', paceTxt], [d.planZone || '-', zone || '-']];
-        ['Jarak', 'Pace', 'Zona'].forEach((l, i) => {
+        ['Jarak', 'Pace', ...(s.zone ? ['Zona'] : [])].forEach((l, i) => {
           const y = 292 + i * 140;
           TX(l, L, y, f(600, 30), rgbIn(0.65)); TX(plan[i][0], L, y + 66, f(700, fit(plan[i][0], 60, 700, 440)), rgbIn(0.85));
           TX(l, R, y, f(600, 30), rgbIn(0.65)); TX(plan[i][1], R, y + 70, f(800, fit(plan[i][1], 74, 800, 440)), INK);
@@ -1667,10 +1737,156 @@ Notes: ${run.notes || '-'}`;
         TX(deltaTxt, L, 736, f(700, 42), HI);
         cellRow(L, 764, W - 112, 112, cellItems);
         mark(W - 56, 160, 'right');
+      } else if (s.model === 'real') {
+        TX(title, 64, 120, f(700, 44), HI);
+        TX(d.dateLabel, W - 64, 120, f(600, 36), rgbIn(0.7), 'right');
+        TX('JARAK', 64, 220, f(700, 32), rgbIn(0.7));
+        const kz = fit(km, 220, 800, 760), kw = wid(km, f(800, kz));
+        TX(km, 64, 430, f(800, kz), INK);
+        TX('km', 64 + kw + 18, 430, f(700, 72), rgbIn(0.8));
+        TX(`Pace ${paceTxt}`, 64, 510, f(700, 50), INK);
+        if (d.planKm > 0) TX(`Jadwal ${fmtKm(d.planKm)} km   •   ${deltaTxt}`, 64, 572, f(700, 40), HI);
+        cellRow(64, 612, W - 128, 100, cellItems);
+        mark(W - 64, H - 12, 'right');
+      } else if (s.model === 'grid') {
+        TX(title, 56, 110, f(700, 44), HI);
+        TX(d.dateLabel, W - 56, 110, f(600, 36), rgbIn(0.7), 'right');
+        const gridItems = [['Jarak', `${km} km`], ['Pace', paceTxt], ['Durasi', dur]]; if (s.hr) gridItems.push(['Avg HR', hr ? hr + ' bpm' : '-']); if (s.zone) gridItems.push(['Zona', zone || '-']);
+        const cw = (W - 112 - 24) / 2, ch = gridItems.length > 4 ? 150 : 230;
+        gridItems.forEach(([l, v], i) => {
+          const full = gridItems.length % 2 === 1 && i === gridItems.length - 1, x = full ? 56 : 56 + (i % 2) * (cw + 24), y = 170 + Math.floor(i / 2) * (ch + 24);
+          rrect(c, x, y, full ? W - 112 : cw, ch, 36); c.fillStyle = dark ? 'rgba(5,7,13,.55)' : 'rgba(255,255,255,.7)'; c.fill();
+          c.lineWidth = 3; c.strokeStyle = rgbIn(0.6); c.stroke();
+          TX(l.toUpperCase(), x + 36, y + (ch > 200 ? 60 : 46), f(700, 30), rgbIn(0.7));
+          TX(v, x + 36, y + (ch > 200 ? 160 : 118), f(800, fit(v, 84, 800, (full ? W - 112 : cw) - 72)), INK);
+        });
+        const foot = [];
+        if (d.planKm > 0) foot.push(`Jadwal ${fmtKm(d.planKm)} km (${deltaTxt})`);
+        if (s.rpe) foot.push(`RPE ${d.real.rpe ? d.real.rpe + '/10' : '-'}`);
+        if (foot.length) TX(foot.join('   •   '), 56, 170 + Math.ceil(gridItems.length / 2) * (ch + 24) + 24, f(700, 38), HI);
+        mark(W - 56, H - 12, 'right');
+      } else if (s.model === 'bar') {
+        TX(title, 56, 110, f(700, 44), HI);
+        TX(d.dateLabel, W - 56, 110, f(600, 36), rgbIn(0.7), 'right');
+        const planKm = d.planKm > 0 ? d.planKm : 0, scale = Math.max(planKm, d.real.km, 1) * 1.1;
+        const bx = 56, bw = W - 112, bh = 64;
+        TX('JADWAL', bx, 230, f(700, 32), rgbIn(0.7));
+        TX(planKm ? `${fmtKm(planKm)} km` : 'Rest', bx + bw, 230, f(700, 32), rgbIn(0.7), 'right');
+        rrect(c, bx, 250, bw, bh, 32); c.fillStyle = rgbIn(0.15); c.fill();
+        if (planKm) { rrect(c, bx, 250, bw * planKm / scale, bh, 32); c.fillStyle = rgbIn(0.45); c.fill(); }
+        TX('REALISASI', bx, 380, f(700, 32), HI);
+        TX(`${km} km`, bx + bw, 380, f(800, 40), INK, 'right');
+        rrect(c, bx, 400, bw, bh, 32); c.fillStyle = rgbIn(0.15); c.fill();
+        rrect(c, bx, 400, Math.max(bh, bw * d.real.km / scale), bh, 32); c.fillStyle = HI; c.fill();
+        TX(deltaTxt, bx, 530, f(700, 42), HI);
+        TX(s.zone ? `Pace ${paceTxt}   •   ${zone || 'Zona -'}` : `Pace ${paceTxt}`, bx, 600, f(700, 44), INK);
+        cellRow(bx, 618, bw, 98, cellItems);
+        mark(W - 56, H - 12, 'right');
+      } else if (s.model === 'duo') {
+        const SUBF = dark ? 'rgba(5,7,13,.55)' : 'rgba(255,255,255,.7)';
+        TX(title, 56, 96, f(700, 38), HI);
+        TX(d.dateLabel, W - 56, 96, f(600, 30), rgbIn(0.7), 'right');
+        const kz = fit(km, 220, 800, 500), kw = wid(km, f(800, kz));
+        TX(km, 56, 290, f(800, kz), INK);
+        TX('km', 56 + kw + 14, 290, f(700, 64), rgbIn(0.8));
+        TX(`Pace ${paceTxt}`, 56, 380, f(700, 44), INK);
+        TX(d.planKm > 0 ? deltaTxt : 'di luar jadwal', 56, 440, f(700, 34), HI);
+        cellItems.forEach(([l, v], i) => {
+          const y = 150 + i * 120;
+          rrect(c, 600, y, 424, 100, 28); c.fillStyle = SUBF; c.fill(); c.lineWidth = 3; c.strokeStyle = rgbIn(0.6); c.stroke();
+          TX(l.toUpperCase(), 630, y + 42, f(600, 26), rgbIn(0.7));
+          TX(v, 994, y + 74, f(800, fit(v, 46, 800, 300)), INK, 'right');
+        });
+        mark(W - 56, H - 20, 'right');
+      } else if (s.model === 'hrband') {
+        const SUBF = dark ? 'rgba(5,7,13,.55)' : 'rgba(255,255,255,.7)';
+        TX(title, 56, 96, f(700, 38), HI);
+        TX(d.dateLabel, W - 56, 96, f(600, 30), rgbIn(0.7), 'right');
+        ring(190, 300, 118, 26);
+        TX(pct === null ? 'EXTRA' : pct + '%', 190, 316, f(800, 52), INK, 'center');
+        const kz = fit(km, 200, 800, 300), kw = wid(km, f(800, kz));
+        TX('JARAK', 380, 220, f(700, 28), rgbIn(0.7));
+        TX(km, 380, 340, f(800, kz), INK);
+        TX('km', 380 + kw + 12, 340, f(700, 56), rgbIn(0.8));
+        TX(`Pace ${paceTxt}`, 380, 410, f(700, 38), INK);
+        rrect(c, 800, 170, 224, 300, 36); c.fillStyle = SUBF; c.fill(); c.lineWidth = 3; c.strokeStyle = rgbIn(0.6); c.stroke();
+        const bigLabel = s.hr ? 'AVG HR' : 'DURASI', bigVal = s.hr ? (hr || '-') : dur;
+        TX(bigLabel, 912, 230, f(700, 28), rgbIn(0.7), 'center');
+        TX(bigVal, 912, 320, f(800, fit(bigVal, 96, 800, 190)), INK, 'center');
+        TX(s.hr ? 'bpm' : 'menit', 912, 370, f(600, 30), rgbIn(0.7), 'center');
+        if (s.zone && zone) TX(zone, 912, 430, f(700, 34), HI, 'center');
+        mark(W - 56, H - 20, 'right');
+      } else if (s.model === 'quad') {
+        const SUBF = dark ? 'rgba(5,7,13,.55)' : 'rgba(255,255,255,.7)';
+        TX(title, 56, 96, f(700, 38), HI);
+        TX(d.dateLabel, W - 56, 96, f(600, 30), rgbIn(0.7), 'right');
+        let qItems = [['Jarak', `${km} km`], ['Pace', paceTxt], ['Durasi', dur]]; if (s.hr) qItems.push(['Avg HR', hr ? hr + ' bpm' : '-']); if (s.zone) qItems.push(['Zona', zone || '-']); if (s.rpe) qItems.push(['RPE', d.real.rpe ? d.real.rpe + '/10' : '-']); qItems.splice(5);
+        if (qItems.length >= 5) qItems = qItems.map(([l]) => l === 'Jarak' ? ['JARAK (KM)', km] : l === 'Pace' ? ['PACE', pace] : l === 'Durasi' ? ['DURASI', dur] : l === 'Avg HR' ? ['HR (BPM)', hr || '-'] : l === 'Zona' ? ['ZONA', (zone || '-').replace(/^Zona\s*/i, '')] : ['RPE', d.real.rpe ? String(d.real.rpe) : '-']);
+        const cw = (W - 112 - (qItems.length - 1) * 20) / qItems.length;
+        qItems.forEach(([l, v], i) => {
+          const x = 56 + i * (cw + 20), y = 170, h = 260;
+          rrect(c, x, y, cw, h, 30); c.fillStyle = SUBF; c.fill(); c.lineWidth = 3; c.strokeStyle = rgbIn(0.6); c.stroke();
+          TX(l.toUpperCase(), x + cw / 2, y + 60, f(700, 26), rgbIn(0.7), 'center');
+          TX(v, x + cw / 2, y + 160, f(800, fit(v, 60, 800, cw - 30)), INK, 'center');
+        });
+        TX(d.planKm > 0 ? deltaTxt : 'di luar jadwal', 56, 490, f(700, 36), HI);
+        mark(W - 56, H - 20, 'right');
+      } else if (s.model === 'solo') {
+        TX(title, 64, 120, f(700, 44), HI);
+        TX(d.dateLabel, W - 64, 120, f(600, 36), rgbIn(0.7), 'right');
+        const kz = fit(km, 360, 800, 952), kw = wid(km, f(800, kz));
+        TX(km, 64, 470, f(800, kz), INK);
+        TX('km', 64 + kw + 18, 470, f(700, 84), rgbIn(0.8));
+        TX(`Pace ${paceTxt}`, 64, 580, f(700, 56), HI);
+        cellRow(64, 600, W - 128, 100, cellItems);
+        mark(W - 64, H - 12, 'right');
+      } else if (s.model === 'solo2') {
+        const SUBF = dark ? 'rgba(5,7,13,.55)' : 'rgba(255,255,255,.7)';
+        TX(title, 56, 110, f(700, 44), HI);
+        TX(d.dateLabel, W - 56, 110, f(600, 36), rgbIn(0.7), 'right');
+        const items = [['Jarak', `${km} km`], ['Pace', paceTxt], ['Durasi', dur]];
+        if (s.hr) items.push(['Avg HR', hr ? hr + ' bpm' : '-']);
+        if (s.zone) items.push(['Zona', zone || '-']);
+        if (s.rpe) items.push(['RPE', d.real.rpe ? d.real.rpe + '/10' : '-']);
+        items.splice(6);
+        const n = items.length, cw = (W - 112 - 24) / 2, ch = n > 4 ? 150 : 260;
+        items.forEach(([l, v], i) => {
+          const full = n % 2 === 1 && i === n - 1, x = full ? 56 : 56 + (i % 2) * (cw + 24), y = 170 + Math.floor(i / 2) * (ch + 24), w = full ? W - 112 : cw;
+          rrect(c, x, y, w, ch, 36); c.fillStyle = SUBF; c.fill(); c.lineWidth = 3; c.strokeStyle = rgbIn(0.6); c.stroke();
+          TX(l.toUpperCase(), x + 36, y + (ch > 200 ? 62 : 46), f(700, 30), rgbIn(0.7));
+          TX(v, x + 36, y + (ch > 200 ? 176 : 118), f(800, fit(v, ch > 200 ? 96 : 76, 800, w - 72)), INK);
+        });
+        mark(W - 56, H - 12, 'right');
+      } else if (s.model === 'solo3') {
+        const SUBF = dark ? 'rgba(5,7,13,.55)' : 'rgba(255,255,255,.7)';
+        TX(title, 56, 96, f(700, 38), HI);
+        TX(d.dateLabel, W - 56, 96, f(600, 30), rgbIn(0.7), 'right');
+        const kz = fit(km, 230, 800, 400), kw = wid(km, f(800, kz));
+        TX(km, 56, 300, f(800, kz), INK);
+        TX('km', 56 + kw + 14, 300, f(700, 64), rgbIn(0.8));
+        TX(`Pace ${paceTxt}`, 56, 390, f(700, 44), HI);
+        cellItems.forEach(([l, v], i) => {
+          const y = 130 + i * 96;
+          rrect(c, 600, y, 424, 80, 24); c.fillStyle = SUBF; c.fill(); c.lineWidth = 3; c.strokeStyle = rgbIn(0.6); c.stroke();
+          TX(l.toUpperCase(), 624, y + 32, f(600, 22), rgbIn(0.7));
+          TX(v, 1000, y + 62, f(800, fit(v, 50, 800, 300)), INK, 'right');
+        });
+        mark(W - 56, H - 12, 'right');
+      } else if (s.model === 'solo4') {
+        TX(title, 540, 150, f(700, 52), HI, 'center');
+        TX(d.dateLabel, 540, 210, f(600, 38), rgbIn(0.7), 'center');
+        const kz = fit(km, 300, 800, 900), kw = wid(km, f(800, kz)), uw = wid('km', f(700, 110));
+        const sx = (W - (kw + 24 + uw)) / 2;
+        TX(km, sx, 520, f(800, kz), INK);
+        TX('km', sx + kw + 24, 520, f(700, 110), rgbIn(0.8));
+        TX(`Pace ${paceTxt}`, 540, 640, f(700, 60), HI, 'center');
+        cellRow(90, 740, W - 180, 150, cellItems);
+        mark(W / 2, H - 40, 'center');
       } else {
         TX(`${title}   •   ${d.dateLabel}`, 56, 86, f(700, 36), rgbIn(0.75));
         mark(W - 56, 86, 'right');
         const parts = [[km, 'km', 120], ...(pace !== '-' ? [[pace, '/km', 84]] : []), [dur, '', 84]];
+      if (s.hr && hr) parts.push([hr, 'bpm', 84]); if (s.zone && zone) parts.push([zone, '', 60]);
         const gap = 54;
         const total = (k) => parts.reduce((a, [v, u, z]) => a + wid(v, f(800, z * k)) + (u ? wid(' ' + u, f(700, z * 0.5 * k)) : 0), 0) + gap * (parts.length - 1);
         const k = Math.min(1, (W - 112) / total(1));
